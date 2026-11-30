@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.10.0](https://github.com/schnurbus/go-kegelmaster/compare/v0.9.0...v0.10.0) (2026-11-30)
+
+
+### Features
+
+* **onboarding:** rundgang, ersteinrichtung und rollen-pflicht ([#101](https://github.com/schnurbus/go-kegelmaster/issues/101)) ([c1d08fc](https://github.com/schnurbus/go-kegelmaster/commit/c1d08fc69591da2350ccc7ebf1252919865a4139))
+
+
+### Bug Fixes
+
+* **deps:** update dependency vite to v7.3.7 [security] ([#111](https://github.com/schnurbus/go-kegelmaster/issues/111)) ([d012766](https://github.com/schnurbus/go-kegelmaster/commit/d0127666e0e6244c1e968ffbd682d3c7ca23faf8))
+* **deps:** update dependency zod to v4.6.6 [security] ([#112](https://github.com/schnurbus/go-kegelmaster/issues/112)) ([f62948f](https://github.com/schnurbus/go-kegelmaster/commit/f62948f0b16966dfb35ec6f896892018f78e9e14))
+* **invitations:** registrierung über einladungslink ermöglichen ([#103](https://github.com/schnurbus/go-kegelmaster/issues/103)) ([d8b0d1e](https://github.com/schnurbus/go-kegelmaster/commit/d8b0d1e0038b50e1dcace06319fbfe44cf55643d))
+* **tour:** neustart des rundgangs von anderen seiten ermöglichen ([#110](https://github.com/schnurbus/go-kegelmaster/issues/110)) ([421d3f0](https://github.com/schnurbus/go-kegelmaster/commit/421d3f031365c5f8d0d23042dd85ff0e572e8290))
+
 ## [0.9.0](https://github.com/schnurbus/go-kegelmaster/compare/v0.8.0...v0.9.0) (2026-11-21)
 
 
