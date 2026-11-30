@@ -182,8 +182,13 @@ test.describe("Rundgang", () => {
     await register(page, email);
     await createClubFromWelcome(page, "KC Neustart");
     await expect(tour(page)).toBeVisible({ timeout: 10000 });
+    // Let the first step settle: driver.js < 1.14 skips onDestroyed (and with it
+    // the flag) when Esc comes before that.
+    await page.waitForTimeout(1000);
     await page.keyboard.press("Escape");
     await expect(tour(page)).toHaveCount(0);
+    // Esc must really set the flag, otherwise the restart below proves nothing.
+    await expect.poll(async () => (await tourFlags(page)).tour).not.toBeNull();
 
     await page.goto("/app/help");
     await page.getByRole("button", { name: new RegExp(email, "i") }).click();

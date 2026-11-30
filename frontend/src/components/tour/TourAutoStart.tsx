@@ -33,7 +33,7 @@ export function TourAutoStart({ setupReady, showSetupCard }: TourAutoStartProps)
   const { user, updateSettings } = useAuth();
   const { activeClub } = useClub();
   const { isMobile, setOpenMobile } = useSidebar();
-  const { manualRequest } = useTour();
+  const { manualRequest, takeManualRequest } = useTour();
   const { isLoading: permsLoading, canList, canView } = usePermissions(activeClub?.id ?? null);
   const config = usePublicConfig();
 
@@ -50,16 +50,14 @@ export function TourAutoStart({ setupReady, showSetupCard }: TourAutoStartProps)
 
   const ready = !!user && !!activeClub && !permsLoading && setupReady;
   const planRef = useRef<Plan | null | undefined>(undefined);
-  const handledManualRef = useRef(manualRequest);
   const handleRef = useRef<TourHandle | null>(null);
 
   useEffect(() => {
     if (!ready || !user) return;
     const ctxNow = ctxRef.current;
 
-    if (manualRequest !== handledManualRef.current) {
-      // Manually started: ignores the flags.
-      handledManualRef.current = manualRequest;
+    if (takeManualRequest()) {
+      // Manually started (also from another page, before this component mounted): ignores the flags.
       planRef.current = { flow: "full", markTour: true, markSetupHint: ctxNow.showSetupCard };
     } else if (planRef.current === undefined) {
       planRef.current = decide(user.tour_seen_at, user.setup_hint_seen_at, ctxNow);
