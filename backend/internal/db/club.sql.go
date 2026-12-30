@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 )
 
@@ -324,31 +325,32 @@ const updateClub = `-- name: UpdateClub :one
 UPDATE clubs
 SET
     name = $1,
-    balance = $2,
-    start_balance = $3,
-    base_fee = $4,
-    auto_tip_enabled = $5,
-    couples_mode_enabled = $6,
-    updated_at = $7
-WHERE id = $8
+    balance = balance + COALESCE($2::integer, start_balance) - start_balance,
+    start_balance = COALESCE($2::integer, start_balance),
+    base_fee = $3,
+    auto_tip_enabled = $4,
+    couples_mode_enabled = $5,
+    updated_at = $6
+WHERE id = $7
 RETURNING id, name, balance, start_balance, base_fee, auto_tip_enabled, couples_mode_enabled, user_id, created_at, updated_at, setup_dismissed_at
 `
 
 type UpdateClubParams struct {
-	Name               string    `json:"name"`
-	Balance            int32     `json:"balance"`
-	StartBalance       int32     `json:"start_balance"`
-	BaseFee            int32     `json:"base_fee"`
-	AutoTipEnabled     bool      `json:"auto_tip_enabled"`
-	CouplesModeEnabled bool      `json:"couples_mode_enabled"`
-	UpdatedAt          time.Time `json:"updated_at"`
-	ID                 string    `json:"id"`
+	Name               string        `json:"name"`
+	StartBalance       sql.NullInt32 `json:"start_balance"`
+	BaseFee            int32         `json:"base_fee"`
+	AutoTipEnabled     bool          `json:"auto_tip_enabled"`
+	CouplesModeEnabled bool          `json:"couples_mode_enabled"`
+	UpdatedAt          time.Time     `json:"updated_at"`
+	ID                 string        `json:"id"`
 }
 
+// UpdateClub never sets the balance: it moves by the change of start_balance
+// in the same statement, so concurrent bookings are not overwritten. A NULL
+// start_balance keeps the stored one.
 func (q *Queries) UpdateClub(ctx context.Context, arg UpdateClubParams) (Club, error) {
 	row := q.db.QueryRowContext(ctx, updateClub,
 		arg.Name,
-		arg.Balance,
 		arg.StartBalance,
 		arg.BaseFee,
 		arg.AutoTipEnabled,

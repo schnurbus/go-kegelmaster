@@ -46,17 +46,20 @@ WHERE c.user_id = $1
    )
 ORDER BY c.created_at DESC;
 
+-- UpdateClub never sets the balance: it moves by the change of start_balance
+-- in the same statement, so concurrent bookings are not overwritten. A NULL
+-- start_balance keeps the stored one.
 -- name: UpdateClub :one
 UPDATE clubs
 SET
-    name = $1,
-    balance = $2,
-    start_balance = $3,
-    base_fee = $4,
-    auto_tip_enabled = $5,
-    couples_mode_enabled = $6,
-    updated_at = $7
-WHERE id = $8
+    name = sqlc.arg(name),
+    balance = balance + COALESCE(sqlc.narg(start_balance)::integer, start_balance) - start_balance,
+    start_balance = COALESCE(sqlc.narg(start_balance)::integer, start_balance),
+    base_fee = sqlc.arg(base_fee),
+    auto_tip_enabled = sqlc.arg(auto_tip_enabled),
+    couples_mode_enabled = sqlc.arg(couples_mode_enabled),
+    updated_at = sqlc.arg(updated_at)
+WHERE id = sqlc.arg(id)
 RETURNING *;
 
 -- name: UpdateClubBalance :exec

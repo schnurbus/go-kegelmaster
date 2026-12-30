@@ -48,19 +48,21 @@ WHERE club_id = $1
 ORDER BY id
 FOR UPDATE;
 
+-- UpdatePlayer never sets the balance: it moves by the change of start_balance
+-- in the same statement, so concurrent bookings are not overwritten. A NULL
+-- start_balance keeps the stored one. user_id only changes via invitations.
 -- name: UpdatePlayer :one
 UPDATE players
 SET
-    name = $1,
-    balance = $2,
-    start_balance = $3,
-    user_id = $4,
-    role_id = $5,
-    gender = $6,
-    inactive = $7,
-    partner_id = $8,
-    updated_at = $9
-WHERE id = $10
+    name = sqlc.arg(name),
+    balance = balance + COALESCE(sqlc.narg(start_balance)::integer, start_balance) - start_balance,
+    start_balance = COALESCE(sqlc.narg(start_balance)::integer, start_balance),
+    role_id = sqlc.arg(role_id),
+    gender = sqlc.arg(gender),
+    inactive = sqlc.arg(inactive),
+    partner_id = sqlc.arg(partner_id),
+    updated_at = sqlc.arg(updated_at)
+WHERE id = sqlc.arg(id)
 RETURNING *;
 
 -- name: UpdatePlayerBalance :exec

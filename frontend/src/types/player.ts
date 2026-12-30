@@ -28,11 +28,10 @@ export type CreatePlayerRequest = {
   link_me?: boolean;
 };
 
+/** Ohne Saldo: Er ändert sich nur durch Buchungen oder das Startguthaben. */
 export type UpdatePlayerRequest = {
   name: string;
-  balance: number;
   start_balance: number;
-  user_id?: string | null;
   role_id: string; // Required
   gender?: Gender | null;
   inactive?: boolean;

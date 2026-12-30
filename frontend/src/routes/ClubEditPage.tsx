@@ -97,13 +97,8 @@ function ClubEditPage() {
       toast.error("Name ist erforderlich");
       return;
     }
-    const balanceCents = Math.round(parseFloat(balance || "0") * 100);
     const startBalanceCents = Math.round(parseFloat(startBalance || "0") * 100);
     const baseFeeCents = Math.round(parseFloat(baseFee || "0") * 100);
-    if (balanceCents < 0) {
-      toast.error("Balance darf nicht negativ sein");
-      return;
-    }
     if (baseFeeCents < 0) {
       toast.error("Basisgebühr darf nicht negativ sein");
       return;
@@ -121,7 +116,6 @@ function ClubEditPage() {
         },
         body: JSON.stringify({
           name: nameTrimmed,
-          balance: balanceCents,
           start_balance: startBalanceCents,
           base_fee: baseFeeCents,
           auto_tip_enabled: autoTipEnabled,
@@ -199,14 +193,12 @@ function ClubEditPage() {
                 <Input
                   id="club-balance"
                   type="number"
-                  step="0.01"
-                  min="0"
                   value={balance}
-                  onChange={(e) => setBalance(e.target.value)}
-                  onBlur={() => setBalance(formatMoneyInput(balance))}
-                  placeholder="0.00"
-                  disabled={isSaving}
+                  disabled
                 />
+                <p className="text-xs text-muted-foreground">
+                  Ändert sich nur durch Buchungen oder das Startguthaben.
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="club-start-balance">Startguthaben (€)</Label>

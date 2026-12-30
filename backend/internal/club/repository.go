@@ -111,11 +111,12 @@ func (r *Repository) GetForUser(ctx context.Context, userID string) ([]Club, err
 	return clubs, nil
 }
 
+// UpdateClubParams holds the editable club settings. The balance only changes
+// through bookings or, by the difference, with the start balance.
 type UpdateClubParams struct {
 	ID                 string
 	Name               string
-	Balance            int
-	StartBalance       int
+	StartBalance       *int // nil = do not change
 	BaseFee            int
 	AutoTipEnabled     bool
 	CouplesModeEnabled bool
@@ -124,11 +125,14 @@ type UpdateClubParams struct {
 func (r *Repository) Update(ctx context.Context, params UpdateClubParams) (Club, error) {
 	now := time.Now().UTC()
 
+	var startBalance sql.NullInt32
+	if params.StartBalance != nil {
+		startBalance = sql.NullInt32{Int32: int32(*params.StartBalance), Valid: true}
+	}
 	dbClub, err := r.queries.UpdateClub(ctx, db.UpdateClubParams{
 		ID:                 params.ID,
 		Name:               params.Name,
-		Balance:            int32(params.Balance),
-		StartBalance:       int32(params.StartBalance),
+		StartBalance:       startBalance,
 		BaseFee:            int32(params.BaseFee),
 		AutoTipEnabled:     params.AutoTipEnabled,
 		CouplesModeEnabled: params.CouplesModeEnabled,

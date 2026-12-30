@@ -368,16 +368,16 @@ func TestRepository_Update(t *testing.T) {
 	now := time.Now().UTC()
 
 	mock.ExpectQuery(`UPDATE clubs`).
-		WithArgs("Updated Club", 2000, 0, 600, false, false, sqlmock.AnyArg(), clubID).
+		WithArgs("Updated Club", 0, 600, false, false, sqlmock.AnyArg(), clubID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "balance", "start_balance", "base_fee", "auto_tip_enabled", "couples_mode_enabled", "user_id", "created_at", "updated_at", "setup_dismissed_at"}).
 			AddRow(clubID, "Updated Club", 2000, 0, 600, false, false, userID, now, now.Add(time.Hour), nil))
 
 	ctx := context.Background()
+	startBalance := 0
 	club, err := repo.Update(ctx, UpdateClubParams{
 		ID:                 clubID,
 		Name:               "Updated Club",
-		Balance:            2000,
-		StartBalance:       0,
+		StartBalance:       &startBalance,
 		BaseFee:            600,
 		AutoTipEnabled:     false,
 		CouplesModeEnabled: false,
@@ -417,15 +417,15 @@ func TestRepository_Update_NotFound(t *testing.T) {
 	clubID := uuid.NewString()
 
 	mock.ExpectQuery(`UPDATE clubs`).
-		WithArgs("Updated Club", 2000, 0, 600, true, false, sqlmock.AnyArg(), clubID).
+		WithArgs("Updated Club", 0, 600, true, false, sqlmock.AnyArg(), clubID).
 		WillReturnError(sql.ErrNoRows)
 
 	ctx := context.Background()
+	startBalance := 0
 	_, err = repo.Update(ctx, UpdateClubParams{
 		ID:                 clubID,
 		Name:               "Updated Club",
-		Balance:            2000,
-		StartBalance:       0,
+		StartBalance:       &startBalance,
 		BaseFee:            600,
 		AutoTipEnabled:     true,
 		CouplesModeEnabled: false,

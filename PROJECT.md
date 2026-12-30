@@ -288,7 +288,7 @@ Weitere Entitäten kommen mit der Zeit dazu
 | GET | `/api/clubs` | Alle Clubs des angemeldeten Users abrufen | – | `200` + Club[] JSON | Authentifiziert |
 | GET | `/api/clubs/:id` | Einzelnen Club abrufen | – | `200` + Club JSON | Authentifiziert |
 | POST | `/api/clubs` | Neuen Club erstellen | `{ name, balance, base_fee }` | `201` + Club JSON | Authentifiziert (Owner wird automatisch gesetzt) |
-| PUT | `/api/clubs/:id` | Club aktualisieren | `{ name, balance, base_fee }` | `200` + Club JSON | Nur Owner |
+| PUT | `/api/clubs/:id` | Club aktualisieren (Balance nur über Buchungen oder `start_balance`) | `{ name, start_balance, base_fee }` | `200` + Club JSON | Nur Owner |
 | DELETE | `/api/clubs/:id` | Club löschen | – | `204` | Nur Owner |
 
 
@@ -683,3 +683,11 @@ Bug #90 und PRD #91 mit den Teil-Tickets #93–#100.
 - **Seed:** Demo-Konten mit gesehenem Rundgang, Gast ohne Rollenrechte, offene Einladungen `e2e-einladung-kc-alle-neune` und `e2e-einladung-rundgang-bekannt` für die E2E-Tests (nur einmal annehmbar, `make dev-fresh`).
 - **Tests:** Server-Tests für alle neuen Endpunkte (u. a. `club_setup_handler_test.go`, `role_suggestion_handler_test.go`, `player_link_me_handler_test.go`, `role_delete_handler_test.go`, `tour_flags_handler_test.go`), Playwright `frontend/e2e/onboarding.spec.ts`.
 - **Bekannte Lücke:** Rollen-Vorschlag und „Das bin ich“ prüfen die 409-Regel nicht atomar; bei gleichzeitigen Aufrufen sind Duplikate möglich (Folge-PR: Sperre in der Transaktion bzw. Unique-Index auf `players(club_id, user_id)`).
+
+## Letzte Implementierung: Rollenvergabe und Salden abgesichert (30. Dezember 2026)
+
+- **Rollenvergabe:** Die Rolle eines bestehenden Spielers ändert nur, wer zusätzlich das Recht `roles:update` hat (sonst 403). Beim Anlegen und Einladen darf die Rolle ohne `roles:update` nicht mehr Rechte haben als die eigene. Vorher konnte ein Kassenwart sich selbst zum Präsidenten machen.
+- **Kontoverknüpfung:** `user_id` eines bestehenden Spielers ändert sich nur über Einladungen (abweichender Wert: 400).
+- **Salden:** `PUT` auf Spieler und Clubs setzt den Saldo nicht mehr; ein mitgeschickter Wert wird ignoriert. Eine Änderung von `start_balance` verschiebt den Saldo im selben SQL-Statement um die Differenz, fehlt das Feld, bleibt es unverändert. Vorher überschrieb das Speichern des Formulars zwischenzeitliche Buchungen.
+- **Frontend:** Saldo im Bearbeiten-Dialog und in den Club-Einstellungen nur noch als Anzeige; Rollenauswahl beim Bearbeiten ohne `roles:update` gesperrt.
+- **Tests:** `internal/server/player_role_grant_handler_test.go`.
