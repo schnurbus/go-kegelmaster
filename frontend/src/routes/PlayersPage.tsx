@@ -243,6 +243,7 @@ function PlayersPage() {
         clubId={activeClub.id}
         roles={roles}
         couplesModeEnabled={activeClub?.couples_mode_enabled ?? false}
+        canChangeRole={canUpdate("roles")}
         offerLinkMe={!hasOwnPlayer}
         initialLinkMe={linkMePreset}
         onSuccess={handleSuccess}

@@ -1356,6 +1356,8 @@ paths:
       responses:
         "201":
           description: Spieler erstellt
+        "403":
+          description: Keine Berechtigung, oder die Rolle hat mehr Rechte als die eigene (ohne Recht roles:update)
         "409":
           description: link_me, aber der User hat in diesem Club bereits einen Spieler
   /api/clubs/{clubId}/players/me:
@@ -1468,13 +1470,18 @@ paths:
               type: object
               properties:
                 name: { type: string }
-                role_id: { type: string, format: uuid }
+                start_balance: { type: integer, description: "Cent; ohne Angabe unverändert. Der Saldo verschiebt sich um die Differenz." }
+                role_id: { type: string, format: uuid, description: "Eine andere Rolle als bisher erfordert zusätzlich roles:update." }
                 gender: { type: string }
                 inactive: { type: boolean }
                 partner_id: { type: string, format: uuid, nullable: true, description: "Optionaler Partner (Paar-Modus); null = keinen Partner" }
       responses:
         "200":
           description: Aktualisiert (enthält optional pair_balance wenn Spieler einen Partner hat)
+        "400":
+          description: Ungültige Angaben, oder user_id weicht vom verknüpften Konto ab (nur über Einladung änderbar)
+        "403":
+          description: Keine Berechtigung (Rollenwechsel erfordert roles:update)
     delete:
       summary: Spieler löschen
       tags: [Spieler]
@@ -1525,6 +1532,8 @@ paths:
       responses:
         "200":
           description: Einladung versendet
+        "403":
+          description: Keine Berechtigung, oder die Rolle des Spielers hat mehr Rechte als die eigene (ohne Recht roles:update)
   /api/invitations/{token}:
     get:
       summary: Einladung abrufen (Token)
@@ -2952,8 +2961,7 @@ components:
       type: object
       properties:
         name: { type: string }
-        balance: { type: integer }
-        start_balance: { type: integer }
+        start_balance: { type: integer, description: "Cent; ohne Angabe unverändert. Die Balance verschiebt sich um die Differenz." }
         base_fee: { type: integer }
         auto_tip_enabled: { type: boolean }
         couples_mode_enabled: { type: boolean }

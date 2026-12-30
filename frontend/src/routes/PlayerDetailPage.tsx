@@ -385,6 +385,7 @@ function PlayerDetailPage() {
         clubId={activeClub.id}
         roles={roles}
         couplesModeEnabled={activeClub?.couples_mode_enabled ?? false}
+        canChangeRole={canUpdate("roles")}
         onSuccess={handleSuccess}
       />
 

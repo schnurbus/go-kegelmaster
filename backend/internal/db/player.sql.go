@@ -326,23 +326,20 @@ const updatePlayer = `-- name: UpdatePlayer :one
 UPDATE players
 SET
     name = $1,
-    balance = $2,
-    start_balance = $3,
-    user_id = $4,
-    role_id = $5,
-    gender = $6,
-    inactive = $7,
-    partner_id = $8,
-    updated_at = $9
-WHERE id = $10
+    balance = balance + COALESCE($2::integer, start_balance) - start_balance,
+    start_balance = COALESCE($2::integer, start_balance),
+    role_id = $3,
+    gender = $4,
+    inactive = $5,
+    partner_id = $6,
+    updated_at = $7
+WHERE id = $8
 RETURNING id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at
 `
 
 type UpdatePlayerParams struct {
 	Name         string         `json:"name"`
-	Balance      int32          `json:"balance"`
-	StartBalance int32          `json:"start_balance"`
-	UserID       *string        `json:"user_id"`
+	StartBalance sql.NullInt32  `json:"start_balance"`
 	RoleID       string         `json:"role_id"`
 	Gender       sql.NullString `json:"gender"`
 	Inactive     bool           `json:"inactive"`
@@ -351,12 +348,13 @@ type UpdatePlayerParams struct {
 	ID           string         `json:"id"`
 }
 
+// UpdatePlayer never sets the balance: it moves by the change of start_balance
+// in the same statement, so concurrent bookings are not overwritten. A NULL
+// start_balance keeps the stored one. user_id only changes via invitations.
 func (q *Queries) UpdatePlayer(ctx context.Context, arg UpdatePlayerParams) (Player, error) {
 	row := q.db.QueryRowContext(ctx, updatePlayer,
 		arg.Name,
-		arg.Balance,
 		arg.StartBalance,
-		arg.UserID,
 		arg.RoleID,
 		arg.Gender,
 		arg.Inactive,

@@ -225,6 +225,9 @@ type Querier interface {
 	TouchAPIToken(ctx context.Context, arg TouchAPITokenParams) error
 	// Throttled to one write per minute per grant so busy clients do not hammer the row.
 	TouchOAuthGrant(ctx context.Context, arg TouchOAuthGrantParams) error
+	// UpdateClub never sets the balance: it moves by the change of start_balance
+	// in the same statement, so concurrent bookings are not overwritten. A NULL
+	// start_balance keeps the stored one.
 	UpdateClub(ctx context.Context, arg UpdateClubParams) (Club, error)
 	UpdateClubBalance(ctx context.Context, arg UpdateClubBalanceParams) error
 	UpdateClubOwner(ctx context.Context, arg UpdateClubOwnerParams) (Club, error)
@@ -232,6 +235,9 @@ type Querier interface {
 	UpdateGameDay(ctx context.Context, arg UpdateGameDayParams) (GameDay, error)
 	UpdateGameDayFee(ctx context.Context, arg UpdateGameDayFeeParams) (GameDayFee, error)
 	UpdatePenaltyTypeDisplayOrder(ctx context.Context, arg UpdatePenaltyTypeDisplayOrderParams) error
+	// UpdatePlayer never sets the balance: it moves by the change of start_balance
+	// in the same statement, so concurrent bookings are not overwritten. A NULL
+	// start_balance keeps the stored one. user_id only changes via invitations.
 	UpdatePlayer(ctx context.Context, arg UpdatePlayerParams) (Player, error)
 	UpdatePlayerBalance(ctx context.Context, arg UpdatePlayerBalanceParams) error
 	UpdateRole(ctx context.Context, arg UpdateRoleParams) (Role, error)

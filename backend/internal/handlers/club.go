@@ -139,10 +139,11 @@ func (h *Handler) HandleGetClub(c fiber.Ctx) error {
 	return c.JSON(ClubResponseFromEntity(clubEntity))
 }
 
+// updateClubRequest has no balance: it only changes through bookings or, by the
+// difference, with start_balance. A balance sent by older clients is ignored.
 type updateClubRequest struct {
 	Name               string `json:"name"`
-	Balance            int    `json:"balance"`
-	StartBalance       int    `json:"start_balance"`
+	StartBalance       *int   `json:"start_balance"` // optional, keep existing if nil
 	BaseFee            int    `json:"base_fee"`
 	AutoTipEnabled     bool   `json:"auto_tip_enabled"`
 	CouplesModeEnabled bool   `json:"couples_mode_enabled"`
@@ -152,9 +153,6 @@ func (r updateClubRequest) validate() error {
 	name := strings.TrimSpace(r.Name)
 	if name == "" {
 		return errors.New("Name ist erforderlich")
-	}
-	if r.Balance < 0 {
-		return errors.New("Balance darf nicht negativ sein")
 	}
 	if r.BaseFee < 0 {
 		return errors.New("BaseFee darf nicht negativ sein")
@@ -207,7 +205,6 @@ func (h *Handler) HandleUpdateClub(c fiber.Ctx) error {
 	updatedClub, err := h.ClubRepo.Update(ctx, club.UpdateClubParams{
 		ID:                 clubID,
 		Name:               strings.TrimSpace(req.Name),
-		Balance:            req.Balance,
 		StartBalance:       req.StartBalance,
 		BaseFee:            req.BaseFee,
 		AutoTipEnabled:     req.AutoTipEnabled,

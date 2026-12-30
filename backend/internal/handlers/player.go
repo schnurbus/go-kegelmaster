@@ -83,6 +83,9 @@ func (h *Handler) HandleCreatePlayer(c fiber.Ctx) error {
 	if err := h.requireRoleInClub(ctx, req.RoleID, clubID); err != nil {
 		return err
 	}
+	if err := h.requireMayGrantRole(ctx, u.ID, clubID, *req.RoleID); err != nil {
+		return err
+	}
 
 	userID := req.UserID
 	if req.LinkMe {
@@ -346,11 +349,12 @@ func (h *Handler) HandleGetMyCompetitionHistory(c fiber.Ctx) error {
 	return c.JSON(CompetitionHistoryResponseFromEntities(days))
 }
 
+// updatePlayerRequest has no balance: it only changes through bookings or, by
+// the difference, with start_balance. A balance sent by older clients is ignored.
 type updatePlayerRequest struct {
 	Name         string  `json:"name"`
-	Balance      int     `json:"balance"`
-	StartBalance int     `json:"start_balance"`
-	UserID       *string `json:"user_id"`
+	StartBalance *int    `json:"start_balance"` // optional, keep existing if nil
+	UserID       *string `json:"user_id"`       // read-only; a different user is rejected
 	RoleID       *string `json:"role_id"`
 	Gender       *string `json:"gender"`     // male, female, or nil
 	Inactive     *bool   `json:"inactive"`   // optional, keep existing if nil
@@ -423,17 +427,26 @@ func (h *Handler) HandleUpdatePlayer(c fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 
-	// Bestehende UserID/RoleID beibehalten, wenn Request sie nicht mitschickt (verhindert versehentliches NULL)
-	userID := req.UserID
-	if userID == nil {
-		userID = existingPlayer.UserID
+	// The linked user only changes through invitations.
+	if req.UserID != nil && (existingPlayer.UserID == nil || *req.UserID != *existingPlayer.UserID) {
+		return fiber.NewError(fiber.StatusBadRequest, "Die Verknüpfung mit einem Konto lässt sich nur über eine Einladung ändern")
 	}
-	roleID := existingPlayer.RoleID
-	if req.RoleID != nil && *req.RoleID != "" {
+
+	// A role carries permissions, so changing it needs more than players:update;
+	// otherwise a Kassenwart could make themselves Präsident.
+	roleID := *req.RoleID
+	if roleID != existingPlayer.RoleID {
+		mayChangeRole, err := h.PermissionChecker.HasPermission(ctx, u.ID, clubID, role.EntityTypeRoles, role.PermissionTypeUpdate)
+		if err != nil {
+			slog.Error("check roles update permission", "error", err)
+			return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
+		}
+		if !mayChangeRole {
+			return fiber.NewError(fiber.StatusForbidden, "Keine Berechtigung, die Rolle eines Spielers zu ändern")
+		}
 		if err := h.requireRoleInClub(ctx, req.RoleID, clubID); err != nil {
 			return err
 		}
-		roleID = *req.RoleID
 	}
 	inactive := existingPlayer.Inactive
 	if req.Inactive != nil {
@@ -467,9 +480,7 @@ func (h *Handler) HandleUpdatePlayer(c fiber.Ctx) error {
 	updatedPlayer, err := h.PlayerRepo.Update(ctx, player.UpdatePlayerParams{
 		ID:           playerID,
 		Name:         strings.TrimSpace(req.Name),
-		Balance:      req.Balance,
 		StartBalance: req.StartBalance,
-		UserID:       userID,
 		RoleID:       roleID,
 		Gender:       req.Gender,
 		Inactive:     &inactive,
@@ -625,6 +636,54 @@ func (h *Handler) requireRoleInClub(ctx context.Context, roleID *string, clubID 
 	}
 	if r.ClubID != clubID {
 		return fiber.NewError(fiber.StatusBadRequest, "Rolle gehört nicht zu diesem Klub")
+	}
+	return nil
+}
+
+// requireMayGrantRole rejects handing out a role (new player, invitation) that
+// has permissions the caller lacks. Callers with roles:update may grant any
+// role, since they can edit its permissions anyway.
+func (h *Handler) requireMayGrantRole(ctx context.Context, userID, clubID, roleID string) error {
+	mayUpdateRoles, err := h.PermissionChecker.HasPermission(ctx, userID, clubID, role.EntityTypeRoles, role.PermissionTypeUpdate)
+	if err != nil {
+		slog.Error("check roles update permission", "error", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
+	}
+	if mayUpdateRoles {
+		return nil
+	}
+
+	own, err := h.PlayerRepo.GetByUserIDAndClubID(ctx, userID, clubID)
+	if err != nil {
+		slog.Error("get own player", "error", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
+	}
+	if own.RoleID == roleID {
+		return nil
+	}
+	ownPerms, err := h.RoleRepo.GetPermissions(ctx, own.RoleID)
+	if err != nil {
+		slog.Error("get own role permissions", "error", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
+	}
+	targetPerms, err := h.RoleRepo.GetPermissions(ctx, roleID)
+	if err != nil {
+		slog.Error("get role permissions", "error", err)
+		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
+	}
+
+	type key struct {
+		entity     role.EntityType
+		permission role.PermissionType
+	}
+	held := make(map[key]struct{}, len(ownPerms))
+	for _, p := range ownPerms {
+		held[key{p.EntityType, p.PermissionType}] = struct{}{}
+	}
+	for _, p := range targetPerms {
+		if _, ok := held[key{p.EntityType, p.PermissionType}]; !ok {
+			return fiber.NewError(fiber.StatusForbidden, "Diese Rolle hat mehr Rechte als Ihre eigene. Sie können sie nicht vergeben.")
+		}
 	}
 	return nil
 }

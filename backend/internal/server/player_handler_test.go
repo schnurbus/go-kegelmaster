@@ -43,6 +43,9 @@ func TestHandleCreatePlayer_Success(t *testing.T) {
 		WithArgs(roleID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "name", "pays_base_fee", "created_at", "updated_at"}).
 			AddRow(roleID, clubID, "Mitglied", true, now, now))
+	// roles:update check (may the caller grant this role?): the owner may
+	mock.ExpectQuery(`FROM clubs`).WithArgs(clubID).
+		WillReturnRows(sqlmock.NewRows(clubCols).AddRow(clubID, "Test Club", 0, 0, 0, true, false, userID, now, now, nil))
 	mock.ExpectQuery(`INSERT INTO players`).
 		WithArgs(sqlmock.AnyArg(), clubID, nil, &roleID, "Test Player", 1000, 500, sqlmock.AnyArg(), false, nil, sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
@@ -106,6 +109,9 @@ func TestHandleCreatePlayer_WithUserID(t *testing.T) {
 		WithArgs(roleID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "name", "pays_base_fee", "created_at", "updated_at"}).
 			AddRow(roleID, clubID, "Mitglied", true, now, now))
+	// roles:update check (may the caller grant this role?): the owner may
+	mock.ExpectQuery(`FROM clubs`).WithArgs(clubID).
+		WillReturnRows(sqlmock.NewRows(clubCols).AddRow(clubID, "Test Club", 0, 0, 0, true, false, userID, now, now, nil))
 	mock.ExpectQuery(`INSERT INTO players`).
 		WithArgs(sqlmock.AnyArg(), clubID, &playerUserID, &roleID, "Test Player", 1000, 500, sqlmock.AnyArg(), false, nil, sqlmock.AnyArg(), sqlmock.AnyArg()).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
@@ -546,13 +552,9 @@ func TestHandleUpdatePlayer_Success(t *testing.T) {
 			AddRow(playerID, clubID, nil, roleID, "Old Name", 1000, 500, nil, false, nil, now, now))
 
 	// Mock player update
-	// Mock role lookup: the role must belong to the club
-	mock.ExpectQuery(`SELECT id, club_id, name, pays_base_fee, created_at, updated_at`).
-		WithArgs(roleID).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "name", "pays_base_fee", "created_at", "updated_at"}).
-			AddRow(roleID, clubID, "Mitglied", true, now, now))
+	// The role is unchanged, so it is not looked up; the sent balance is ignored
 	mock.ExpectQuery(`UPDATE players`).
-		WithArgs("Updated Player", 2000, 1000, nil, &roleID, sqlmock.AnyArg(), false, nil, sqlmock.AnyArg(), playerID).
+		WithArgs("Updated Player", 1000, &roleID, sqlmock.AnyArg(), false, nil, sqlmock.AnyArg(), playerID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
 			AddRow(playerID, clubID, nil, roleID, "Updated Player", 2000, 1000, nil, false, nil, now, now.Add(time.Hour)))
 

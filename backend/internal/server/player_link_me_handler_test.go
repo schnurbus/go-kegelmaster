@@ -29,6 +29,9 @@ func TestCreatePlayer_LinkMeLinksCaller(t *testing.T) {
 	expectClubOwnedBy(mock, userID, clubID, userID, nil, now)
 	mock.ExpectQuery(`SELECT id, club_id, name, pays_base_fee`).WithArgs(roleID).
 		WillReturnRows(sqlmock.NewRows(roleCols).AddRow(roleID, clubID, "Präsident", true, now, now))
+	// roles:update check (may the caller grant this role?): the owner may
+	mock.ExpectQuery(`FROM clubs`).WithArgs(clubID).
+		WillReturnRows(sqlmock.NewRows(clubCols).AddRow(clubID, "Test Club", 0, 0, 0, true, false, userID, now, now, nil))
 	mock.ExpectQuery(`FROM players`).WithArgs(userID, clubID).WillReturnError(sql.ErrNoRows)
 	mock.ExpectQuery(`INSERT INTO players`).
 		WithArgs(sqlmock.AnyArg(), clubID, userID, roleID, "Hans", 0, 0, sqlmock.AnyArg(), false, nil, sqlmock.AnyArg(), sqlmock.AnyArg()).
@@ -58,6 +61,9 @@ func TestCreatePlayer_LinkMeConflictWhenCallerHasPlayer(t *testing.T) {
 	expectClubOwnedBy(mock, userID, clubID, userID, nil, now)
 	mock.ExpectQuery(`SELECT id, club_id, name, pays_base_fee`).WithArgs(roleID).
 		WillReturnRows(sqlmock.NewRows(roleCols).AddRow(roleID, clubID, "Präsident", true, now, now))
+	// roles:update check (may the caller grant this role?): the owner may
+	mock.ExpectQuery(`FROM clubs`).WithArgs(clubID).
+		WillReturnRows(sqlmock.NewRows(clubCols).AddRow(clubID, "Test Club", 0, 0, 0, true, false, userID, now, now, nil))
 	mock.ExpectQuery(`FROM players`).WithArgs(userID, clubID).
 		WillReturnRows(sqlmock.NewRows(playerCols).AddRow(uuid.NewString(), clubID, userID, roleID, "Ich", 0, 0, nil, false, nil, now, now))
 

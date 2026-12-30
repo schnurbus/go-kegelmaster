@@ -110,6 +110,11 @@ func (h *Handler) HandleInvitePlayer(c fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusBadRequest, err.Error())
 	}
 
+	// Whoever accepts gets the player's role, so it must not exceed the inviter's.
+	if err := h.requireMayGrantRole(ctx, u.ID, clubID, existingPlayer.RoleID); err != nil {
+		return err
+	}
+
 	slog.Info("creating invitation", "player_id", playerID, "email", req.Email)
 
 	// Create invitation

@@ -286,18 +286,17 @@ func TestRepository_Update(t *testing.T) {
 	now := time.Now().UTC()
 
 	mock.ExpectQuery(`UPDATE players`).
-		WithArgs("Updated Player", 2000, 600, &userID, &roleID, sqlmock.AnyArg(), false, nil, sqlmock.AnyArg(), playerID).
+		WithArgs("Updated Player", 600, &roleID, sqlmock.AnyArg(), false, nil, sqlmock.AnyArg(), playerID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
 			AddRow(playerID, clubID, userID, roleID, "Updated Player", 2000, 600, nil, false, nil, now, now.Add(time.Hour)))
 
 	inactive := false
 	ctx := context.Background()
+	startBalance := 600
 	player, err := repo.Update(ctx, UpdatePlayerParams{
 		ID:           playerID,
 		Name:         "Updated Player",
-		Balance:      2000,
-		StartBalance: 600,
-		UserID:       &userID,
+		StartBalance: &startBalance,
 		RoleID:       roleID,
 		Inactive:     &inactive,
 	})
@@ -341,12 +340,11 @@ func TestRepository_Update_NotFound(t *testing.T) {
 		WillReturnError(sql.ErrNoRows)
 
 	ctx := context.Background()
+	startBalance := 600
 	_, err = repo.Update(ctx, UpdatePlayerParams{
 		ID:           playerID,
 		Name:         "Updated Player",
-		Balance:      2000,
-		StartBalance: 600,
-		UserID:       nil,
+		StartBalance: &startBalance,
 		Inactive:     nil, // nil triggers load-existing; player not found
 	})
 
@@ -385,17 +383,16 @@ func TestRepository_Update_PreservesInactiveWhenNil(t *testing.T) {
 
 	// UPDATE is called with inactive=true (preserved from existing)
 	mock.ExpectQuery(`UPDATE players`).
-		WithArgs("Updated Player", 2000, 600, &userID, &roleID, sqlmock.AnyArg(), true, nil, sqlmock.AnyArg(), playerID).
+		WithArgs("Updated Player", 600, &roleID, sqlmock.AnyArg(), true, nil, sqlmock.AnyArg(), playerID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
 			AddRow(playerID, clubID, userID, roleID, "Updated Player", 2000, 600, nil, true, nil, now, now.Add(time.Hour)))
 
 	ctx := context.Background()
+	startBalance := 600
 	player, err := repo.Update(ctx, UpdatePlayerParams{
 		ID:           playerID,
 		Name:         "Updated Player",
-		Balance:      2000,
-		StartBalance: 600,
-		UserID:       &userID,
+		StartBalance: &startBalance,
 		RoleID:       roleID,
 		Inactive:     nil, // do not change; existing inactive=true must be preserved
 	})

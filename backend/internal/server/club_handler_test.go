@@ -379,7 +379,7 @@ func TestUpdateClub_Success(t *testing.T) {
 			AddRow(clubID, "Old Name", 1000, 0, 500, true, false, userID, now, now, nil))
 
 	mock.ExpectQuery(`UPDATE clubs`).
-		WithArgs("Updated Club", 2000, 0, 600, false, false, sqlmock.AnyArg(), clubID).
+		WithArgs("Updated Club", nil, 600, false, false, sqlmock.AnyArg(), clubID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "balance", "start_balance", "base_fee", "auto_tip_enabled", "couples_mode_enabled", "user_id", "created_at", "updated_at", "setup_dismissed_at"}).
 			AddRow(clubID, "Updated Club", 2000, 0, 600, false, false, userID, now, now.Add(time.Hour), nil))
 
@@ -906,7 +906,7 @@ func TestUpdateClub_DatabaseError(t *testing.T) {
 			AddRow(clubID, "Test Club", 1000, 0, 500, true, false, userID, now, now, nil))
 
 	mock.ExpectQuery(`UPDATE clubs`).
-		WithArgs("Updated Club", 2000, 0, 600, false, false, sqlmock.AnyArg(), clubID).
+		WithArgs("Updated Club", nil, 600, false, false, sqlmock.AnyArg(), clubID).
 		WillReturnError(sql.ErrConnDone)
 
 	body := `{"name":"Updated Club","balance":2000,"base_fee":600}`
@@ -947,7 +947,7 @@ func TestUpdateClub_InvalidJSON(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "balance", "start_balance", "base_fee", "auto_tip_enabled", "couples_mode_enabled", "user_id", "created_at", "updated_at", "setup_dismissed_at"}).
 			AddRow(clubID, "Test Club", 1000, 0, 500, true, false, userID, now, now, nil))
 
-	body := `{"name":"Updated Club","balance":"invalid"}`
+	body := `{"name":"Updated Club","base_fee":"invalid"}`
 	req := mustJSONRequest(t, http.MethodPut, "/api/clubs/"+clubID, body)
 	req.AddCookie(&http.Cookie{Name: authCookieName, Value: token})
 

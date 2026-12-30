@@ -38,6 +38,8 @@ type PlayerDialogProps = {
   clubId: string;
   roles: Role[];
   couplesModeEnabled?: boolean;
+  /** Rolle bestehender Spieler änderbar (Recht „Rollen bearbeiten“). */
+  canChangeRole?: boolean;
   /** „Das bin ich“ anbieten (nur beim Anlegen, wenn der Benutzer im Club noch keinen Spieler hat). */
   offerLinkMe?: boolean;
   /** „Das bin ich“ beim Öffnen vorauswählen. */
@@ -53,6 +55,7 @@ export function PlayerDialog({
   clubId,
   roles,
   couplesModeEnabled = false,
+  canChangeRole = false,
   offerLinkMe = false,
   initialLinkMe = false,
   onSuccess,
@@ -135,10 +138,9 @@ export function PlayerDialog({
     try {
       const body: CreatePlayerRequest | UpdatePlayerRequest = {
         name: name.trim(),
-        balance: euroToCents(parseFloat(balance) || 0),
+        ...(!isEdit && { balance: euroToCents(parseFloat(balance) || 0) }),
         start_balance: euroToCents(parseFloat(startBalance) || 0),
         role_id: roleId!, // role_id is required and validated above
-        user_id: null,
         gender: gender,
         inactive,
         ...(isEdit && { partner_id: partnerId ?? null }),
@@ -310,7 +312,13 @@ export function PlayerDialog({
                 value={balance}
                 onChange={(e) => setBalance(e.target.value)}
                 onBlur={() => setBalance(formatMoneyInput(balance))}
+                disabled={isEdit}
               />
+              {isEdit && (
+                <p className="text-xs text-muted-foreground">
+                  Ändert sich nur durch Buchungen oder die Start-Balance.
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="start_balance">Start-Balance (€)</Label>
@@ -335,6 +343,7 @@ export function PlayerDialog({
                 setRoleId(value);
               }}
               required
+              disabled={isEdit && !canChangeRole}
             >
               <SelectTrigger id="role_id">
                 <SelectValue placeholder="Rolle auswählen" />
@@ -348,7 +357,9 @@ export function PlayerDialog({
               </SelectContent>
             </Select>
             <p className="text-sm text-muted-foreground">
-              Jeder Spieler muss einer Rolle zugeordnet sein
+              {isEdit && !canChangeRole
+                ? "Zum Ändern brauchen Sie das Recht, Rollen zu bearbeiten"
+                : "Jeder Spieler muss einer Rolle zugeordnet sein"}
             </p>
           </div>
           <div className="space-y-2">

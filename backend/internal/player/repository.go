@@ -147,9 +147,7 @@ func dbPlayerToPlayer(dbPlayer db.Player) Player {
 type UpdatePlayerParams struct {
 	ID           string
 	Name         string
-	Balance      int
-	StartBalance int
-	UserID       *string
+	StartBalance *int // nil = do not change; the balance moves by the difference
 	RoleID       string
 	Gender       *string
 	Inactive     *bool   // nil = do not change; non-nil = set to value
@@ -177,12 +175,14 @@ func (r *Repository) Update(ctx context.Context, params UpdatePlayerParams) (Pla
 	if params.Gender != nil && *params.Gender != "" {
 		gender = sql.NullString{String: *params.Gender, Valid: true}
 	}
+	var startBalance sql.NullInt32
+	if params.StartBalance != nil {
+		startBalance = sql.NullInt32{Int32: int32(*params.StartBalance), Valid: true}
+	}
 	dbPlayer, err := r.queries.UpdatePlayer(ctx, db.UpdatePlayerParams{
 		ID:           params.ID,
 		Name:         params.Name,
-		Balance:      int32(params.Balance),
-		StartBalance: int32(params.StartBalance),
-		UserID:       params.UserID,
+		StartBalance: startBalance,
 		RoleID:       params.RoleID,
 		Gender:       gender,
 		Inactive:     inactive,
