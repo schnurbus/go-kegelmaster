@@ -4,8 +4,10 @@ name: PR Title
 # Release Please builds versions and CHANGELOG.md from those commits.
 # This check makes sure every PR title is a valid Conventional Commit.
 
+# pull_request is enough: the check only reads the title. GitHub blocks
+# pull_request_target on public repositories by default.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
