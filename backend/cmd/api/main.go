@@ -54,8 +54,15 @@ func main() {
 		cfg.Version = "0.0.0-dev"
 	}
 
-	if cfg.AppEnv == "production" && (cfg.JWTSecret == "" || cfg.JWTSecret == "dev-secret-change-me") {
-		slog.Error("JWT_SECRET must be set in production")
+	if err := cfg.ValidateJWTSecret(); err != nil {
+		slog.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
+	if cfg.JWTSecretIsShort() {
+		slog.Warn("JWT_SECRET is shorter than 32 characters; use a longer random value")
+	}
+	if err := cfg.ValidateCORSOrigins(); err != nil {
+		slog.Error("invalid configuration", "error", err)
 		os.Exit(1)
 	}
 

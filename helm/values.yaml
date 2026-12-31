@@ -117,7 +117,8 @@ config:
   APP_ENV: production
   BACKEND_PORT: "8080"
   PUBLIC_BASE_URL: ""
-  CORS_ALLOW_ORIGINS: "*"
+  # Empty: only the origin of PUBLIC_BASE_URL. "*" is rejected on start.
+  CORS_ALLOW_ORIGINS: ""
   JWT_TTL_MINUTES: "1440"
   REMEMBER_ME_DAYS: "30"
   RESEND_FROM_EMAIL: noreply@example.com
@@ -153,6 +154,8 @@ secrets:
   # If set, the chart does not create a Secret and the Pod uses this name.
   # The referenced Secret must contain at least JWT_SECRET and DATABASE_URL.
   existingSecret: ""
+  # Private random value, e.g. `openssl rand -hex 32`. Placeholders such as
+  # "change-me" are rejected on start.
   JWT_SECRET: ""
   DATABASE_URL: ""
   REDIS_URL: ""

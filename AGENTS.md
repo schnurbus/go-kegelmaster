@@ -236,7 +236,8 @@ func TestRepository_Create(t *testing.T) {
 - Majors von `postgres`/`redis`-Images (Datenmigration nötig) erst nach Freigabe im Dependency Dashboard.
 
 ### Security / Production
-- **JWT_SECRET:** In Production zwingend setzen (kein Default „dev-secret-change-me“ verwenden). Fehlt das Secret, beendet sich die App beim Start.
+- **JWT_SECRET:** In Production zwingend auf einen privaten Zufallswert setzen (z. B. `openssl rand -hex 32`). Fehlt das Secret oder ist es ein Platzhalter aus diesem Repo (`change-me`, `dev-secret-change-me`, `super-secret-change-me`), beendet sich die App beim Start; unter 32 Zeichen gibt es eine Warnung im Log.
+- **CORS_ALLOW_ORIGINS:** Kommagetrennte Origins. Default: in Production der Origin aus `PUBLIC_BASE_URL`, sonst `http://localhost:5173`. `*` ist nicht erlaubt und verhindert den Start.
 - **PUBLIC_BASE_URL:** Muss auf die vertrauenswürdige App-Origin zeigen (z. B. Frontend-URL). Wird u. a. für Passwort-Reset-Links und den App-Link in Spieltag-Benachrichtigungen (`PUBLIC_BASE_URL/app`) verwendet und ist der OAuth-Issuer für MCP-Clients (Metadaten, `resource` = `PUBLIC_BASE_URL/mcp`); dafür muss die URL öffentlich per https erreichbar sein und `/mcp`, `/oauth/*` und `/.well-known/*` an das Backend leiten. Bei Deployment prüfen, dass keine fremde/Phishing-Domain konfiguriert ist.
 
 ### Config Structure

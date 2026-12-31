@@ -24,9 +24,8 @@ RUN adduser -D -g '' appuser
 USER appuser
 COPY --from=backend /out/kegelmaster /usr/local/bin/kegelmaster
 EXPOSE 8080
+# JWT_SECRET has no default on purpose: without it the server does not start.
 ENV APP_ENV=production \
     BACKEND_PORT=8080 \
-    JWT_SECRET=change-me \
-    JWT_TTL_MINUTES=1440 \
-    CORS_ALLOW_ORIGINS=*
+    JWT_TTL_MINUTES=1440
 CMD ["kegelmaster"]
