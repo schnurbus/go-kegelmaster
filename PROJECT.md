@@ -691,3 +691,9 @@ Bug #90 und PRD #91 mit den Teil-Tickets #93–#100.
 - **Salden:** `PUT` auf Spieler und Clubs setzt den Saldo nicht mehr; ein mitgeschickter Wert wird ignoriert. Eine Änderung von `start_balance` verschiebt den Saldo im selben SQL-Statement um die Differenz, fehlt das Feld, bleibt es unverändert. Vorher überschrieb das Speichern des Formulars zwischenzeitliche Buchungen.
 - **Frontend:** Saldo im Bearbeiten-Dialog und in den Club-Einstellungen nur noch als Anzeige; Rollenauswahl beim Bearbeiten ohne `roles:update` gesperrt.
 - **Tests:** `internal/server/player_role_grant_handler_test.go`.
+
+## Letzte Implementierung: Sichere Standardwerte für Production (31. Dezember 2026)
+
+- **JWT_SECRET:** Die Docker-Images setzen keinen Standardwert mehr. In Production beendet sich die App beim Start, wenn das Secret fehlt oder ein öffentlich bekannter Platzhalter ist (`change-me`, `dev-secret-change-me`, `super-secret-change-me`); unter 32 Zeichen erscheint eine Warnung im Log.
+- **CORS_ALLOW_ORIGINS:** Ohne Angabe gilt in Production nur der Origin aus `PUBLIC_BASE_URL`. `*` wird mit klarer Meldung abgelehnt (vorher Absturz beim Start, obwohl es der Standard von Image und Helm-Chart war).
+- **Tests:** `internal/config/production_test.go`.

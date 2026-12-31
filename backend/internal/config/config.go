@@ -73,7 +73,7 @@ func Load() Config {
 		JWTSecret:                   getEnv("JWT_SECRET", "dev-secret-change-me"),
 		TokenTTLMin:                 getEnvInt("JWT_TTL_MINUTES", 60*24),
 		RememberMeDays:              getEnvInt("REMEMBER_ME_DAYS", 30),
-		CORSOrigins:                 getEnv("CORS_ALLOW_ORIGINS", "http://localhost:5173"),
+		CORSOrigins:                 getEnv("CORS_ALLOW_ORIGINS", ""),
 		ResendAPIKey:                os.Getenv("RESEND_API_KEY"),
 		ResendFromEmail:             getEnv("RESEND_FROM_EMAIL", "noreply@example.com"),
 		PasswordResetTokenExpiryMin: getEnvInt("PASSWORD_RESET_TOKEN_EXPIRY_MIN", 60),
@@ -95,6 +95,10 @@ func Load() Config {
 		WebAuthnOrigins:             os.Getenv("WEBAUTHN_ORIGINS"),
 		InstanceAdminEmails:         splitList(os.Getenv("INSTANCE_ADMIN_EMAILS")),
 		AdminReauthMinutes:          parseAdminReauthMinutes(os.Getenv("ADMIN_REAUTH_MINUTES")),
+	}
+
+	if cfg.CORSOrigins == "" {
+		cfg.CORSOrigins = defaultCORSOrigins(cfg.AppEnv, cfg.BaseURL)
 	}
 
 	return cfg

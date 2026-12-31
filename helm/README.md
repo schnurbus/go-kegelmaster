@@ -15,12 +15,12 @@ Das Chart nutzt Chart-API **v2** (stabil unter Helm 4). Charts v3 sind experimen
 
 ## Installation
 
-Pflicht-Secrets: `JWT_SECRET` und `DATABASE_URL`. In Production kein Default-Secret verwenden.
+Pflicht-Secrets: `JWT_SECRET` und `DATABASE_URL`. `JWT_SECRET` muss ein privater Zufallswert sein; mit Platzhaltern wie `change-me` startet die App in Production nicht. Bei späteren `helm upgrade`-Aufrufen denselben Wert verwenden, ein neuer meldet alle Benutzer ab.
 
 ```bash
 helm upgrade --install kegelmaster ./helm \
   --namespace kegelmaster --create-namespace \
-  --set secrets.JWT_SECRET='change-me' \
+  --set secrets.JWT_SECRET="$(openssl rand -hex 32)" \
   --set secrets.DATABASE_URL='postgres://user:pass@postgres:5432/kegelmaster?sslmode=disable' \
   --set config.PUBLIC_BASE_URL='https://kegelmaster.example.com' \
   --set config.CORS_ALLOW_ORIGINS='https://kegelmaster.example.com'
@@ -31,7 +31,7 @@ Oder ein vorhandenes Secret referenzieren (gleiche Keys: mindestens `JWT_SECRET`
 ```bash
 kubectl create secret generic kegelmaster-secrets \
   --namespace kegelmaster \
-  --from-literal=JWT_SECRET='change-me' \
+  --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
   --from-literal=DATABASE_URL='postgres://user:pass@postgres:5432/kegelmaster?sslmode=disable'
 
 helm upgrade --install kegelmaster ./helm \
