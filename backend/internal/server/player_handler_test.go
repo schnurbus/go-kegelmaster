@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -757,16 +758,22 @@ func TestHandleDeletePlayer_Success(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
 			AddRow(playerID, clubID, nil, "00000000-0000-0000-0000-0000000000f1", "Test Player", 1000, 500, nil, false, nil, now, now))
 
-	// Additional GetByID call in Delete method
+	// Delete locks the player and counts the bookings
+	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at FROM players`).
 		WithArgs(playerID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
 			AddRow(playerID, clubID, nil, "00000000-0000-0000-0000-0000000000f1", "Test Player", 1000, 500, nil, false, nil, now, now))
 
+	mock.ExpectQuery(`CountTransactionsByPlayer`).
+		WithArgs(clubID, playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+
 	// Mock player deletion
 	mock.ExpectExec(`DELETE FROM players`).
 		WithArgs(playerID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
 
 	req := mustJSONRequest(t, http.MethodDelete, "/api/clubs/"+clubID+"/players/"+playerID, "")
 	req.AddCookie(&http.Cookie{Name: authCookieName, Value: token})
@@ -776,6 +783,69 @@ func TestHandleDeletePlayer_Success(t *testing.T) {
 
 	if resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("expected status 204, got %d", resp.StatusCode)
+	}
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet expectations: %v", err)
+	}
+}
+
+func TestHandleDeletePlayer_WithTransactionsConflict(t *testing.T) {
+	srv, mock, authSvc := newTestServer(t)
+
+	userID := uuid.NewString()
+	clubID := uuid.NewString()
+	playerID := uuid.NewString()
+	now := time.Now().UTC()
+
+	token, err := authSvc.GenerateToken(userID, true)
+	if err != nil {
+		t.Fatalf("generate token: %v", err)
+	}
+
+	// Mock user lookup from cookie
+	mock.ExpectQuery(`SELECT id, email, password_hash`).
+		WithArgs(userID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "email", "password_hash", "created_at", "updated_at", "password_changed_at", "notify_gameday_settled", "is_instance_admin", "last_login_at", "disabled_at", "sessions_valid_after", "tour_seen_at", "setup_hint_seen_at"}).
+			AddRow(userID, "user@example.com", "hash", now, now, nil, false, false, nil, nil, nil, nil, nil))
+
+	// Mock club lookup for owner check
+	mock.ExpectQuery(`SELECT id, name, balance, start_balance, base_fee, auto_tip_enabled, couples_mode_enabled, user_id, created_at, updated_at`).
+		WithArgs(clubID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "balance", "start_balance", "base_fee", "auto_tip_enabled", "couples_mode_enabled", "user_id", "created_at", "updated_at", "setup_dismissed_at"}).
+			AddRow(clubID, "Test Club", 0, 0, 0, true, false, userID, now, now, nil))
+
+	// Mock player query to verify existence and club membership
+	mock.ExpectQuery(`SELECT id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at`).
+		WithArgs(playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
+			AddRow(playerID, clubID, nil, "00000000-0000-0000-0000-0000000000f1", "Test Player", 1000, 500, nil, false, nil, now, now))
+
+	// Delete locks the player and counts the bookings
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at FROM players`).
+		WithArgs(playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
+			AddRow(playerID, clubID, nil, "00000000-0000-0000-0000-0000000000f1", "Test Player", 1000, 500, nil, false, nil, now, now))
+
+	mock.ExpectQuery(`CountTransactionsByPlayer`).
+		WithArgs(clubID, playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
+	mock.ExpectRollback()
+
+	req := mustJSONRequest(t, http.MethodDelete, "/api/clubs/"+clubID+"/players/"+playerID, "")
+	req.AddCookie(&http.Cookie{Name: authCookieName, Value: token})
+
+	resp := doRequest(t, srv, req)
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("expected status 409, got %d", resp.StatusCode)
+	}
+	var body map[string]any
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	if msg, _ := body["message"].(string); !strings.Contains(msg, "1 Buchung und") || !strings.Contains(msg, "Inaktiv") {
+		t.Fatalf("unexpected message %q", msg)
 	}
 
 	if err := mock.ExpectationsWereMet(); err != nil {

@@ -687,6 +687,7 @@ Bug #90 und PRD #91 mit den Teil-Tickets #93–#100.
 ## Letzte Implementierung: Rollenvergabe und Salden abgesichert (30. Dezember 2026)
 
 - **Rollenvergabe:** Die Rolle eines bestehenden Spielers ändert nur, wer zusätzlich das Recht `roles:update` hat (sonst 403). Beim Anlegen und Einladen darf die Rolle ohne `roles:update` nicht mehr Rechte haben als die eigene. Vorher konnte ein Kassenwart sich selbst zum Präsidenten machen.
+- **Spieler löschen (31. Dezember 2026):** Nur noch ohne Buchungen möglich, sonst 409 mit Anzahl und Hinweis auf „Inaktiv“. Vorher verschwanden die Einzahlungen des Spielers aus den Buchungen, und der Kassenstand fiel beim nächsten Neuberechnen.
 - **Kontoverknüpfung:** `user_id` eines bestehenden Spielers ändert sich nur über Einladungen (abweichender Wert: 400).
 - **Salden:** `PUT` auf Spieler und Clubs setzt den Saldo nicht mehr; ein mitgeschickter Wert wird ignoriert. Eine Änderung von `start_balance` verschiebt den Saldo im selben SQL-Statement um die Differenz, fehlt das Feld, bleibt es unverändert. Vorher überschrieb das Speichern des Formulars zwischenzeitliche Buchungen.
 - **Frontend:** Saldo im Bearbeiten-Dialog und in den Club-Einstellungen nur noch als Anzeige; Rollenauswahl beim Bearbeiten ohne `roles:update` gesperrt.
