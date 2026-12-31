@@ -1,11 +1,13 @@
 name: E2E Tests
 on:
-  push:
-    branches:
-      - main
   pull_request:
     branches:
       - main
+  # Called by docker-publish.yaml (every push to main) and docker-release.yaml.
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   e2e-test:

@@ -5,11 +5,31 @@ on:
     branches:
       - main
 
+# One run at a time: the image tag carries the build time, and Flux deploys the
+# newest one. In parallel, an older commit with slower tests could win. While a
+# run is active only the latest waiting commit is kept, so commits in between
+# get no image of their own.
+concurrency:
+  group: docker-publish-main
+  cancel-in-progress: false
+
 env:
   REGISTRY: ghcr.io
 
 jobs:
+  go-tests:
+    uses: ./.github/workflows/go-tests.yaml
+    permissions:
+      contents: read
+
+  e2e-tests:
+    uses: ./.github/workflows/e2e-tests.yaml
+    permissions:
+      contents: read
+
+  # Only starts when both test jobs succeeded.
   build-and-push:
+    needs: [go-tests, e2e-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read
