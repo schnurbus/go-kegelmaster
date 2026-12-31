@@ -36,7 +36,7 @@ jobs:
 
     # 1. Go Backend & Migrationen
     - name: Set up Go
-      uses: actions/setup-go@v4
+      uses: actions/setup-go@v7
       with:
         go-version: '1.27'
 
@@ -60,7 +60,7 @@ jobs:
 
     # 2. React Frontend
     - name: Set up Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
         node-version: 20
         cache: 'npm'
