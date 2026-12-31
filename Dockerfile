@@ -19,7 +19,7 @@ COPY backend/ .
 COPY --from=frontend /app/dist ./internal/server/web
 RUN CGO_ENABLED=0 GOOS=linux go build -tags embed -ldflags "-X main.Version=${VERSION}" -o /out/kegelmaster ./cmd/api
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN adduser -D -g '' appuser
 USER appuser
 COPY --from=backend /out/kegelmaster /usr/local/bin/kegelmaster
