@@ -1498,6 +1498,8 @@ paths:
       responses:
         "204":
           description: Gelöscht
+        "409":
+          description: Der Spieler hat Buchungen und kann nicht gelöscht werden (stattdessen `inactive` setzen)
   /api/clubs/{clubId}/players/{id}/recalculate-balance:
     post:
       summary: Spieler-Saldo neu berechnen

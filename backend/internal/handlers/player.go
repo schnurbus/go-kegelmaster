@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -550,12 +551,24 @@ func (h *Handler) HandleDeletePlayer(c fiber.Ctx) error {
 		if errors.Is(err, player.ErrNotFound) {
 			return fiber.NewError(fiber.StatusNotFound, "Player nicht gefunden")
 		}
+		var hasTx *player.HasTransactionsError
+		if errors.As(err, &hasTx) {
+			return fiber.NewError(fiber.StatusConflict, playerHasTransactionsMessage(hasTx.Count))
+		}
 		slog.Error("delete player", "error", err)
 		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
 	}
 
 	audit.LogAudit(c, u.ID, audit.ActionPlayerDeleted, "club_id", clubID, "player_id", playerID)
 	return c.SendStatus(fiber.StatusNoContent)
+}
+
+func playerHasTransactionsMessage(count int64) string {
+	bookings := "1 Buchung"
+	if count != 1 {
+		bookings = fmt.Sprintf("%d Buchungen", count)
+	}
+	return fmt.Sprintf("Der Spieler hat %s und kann nicht gelöscht werden. Setzen Sie ihn stattdessen auf „Inaktiv“.", bookings)
 }
 
 // HandleRecalculatePlayerBalance recalculates player balance from start_balance + SUM(amount) of all transactions. Allowed for own player or with player-update permission.
