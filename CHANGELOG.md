@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.10.1](https://github.com/schnurbus/go-kegelmaster/compare/v0.10.0...v0.10.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **config:** bekannte jwt-platzhalter in production ablehnen ([#124](https://github.com/schnurbus/go-kegelmaster/issues/124)) ([631dec8](https://github.com/schnurbus/go-kegelmaster/commit/631dec8eb2a3778b34aeff0cbb03f086614143f1))
+* **deps:** update dependency vite to v7.3.8 [security] ([#118](https://github.com/schnurbus/go-kegelmaster/issues/118)) ([38128f4](https://github.com/schnurbus/go-kegelmaster/commit/38128f4a4bb5cd94354411c027f3f6077103e54e))
+* **deps:** update module golang.org/x/net to v0.64.0 [security] ([#115](https://github.com/schnurbus/go-kegelmaster/issues/115)) ([e950d2d](https://github.com/schnurbus/go-kegelmaster/commit/e950d2dc1c0d4e2ca9d3920ec02e8b46ecfc1c6c))
+* **players:** löschen von spielern mit buchungen sperren ([#126](https://github.com/schnurbus/go-kegelmaster/issues/126)) ([3d3b55c](https://github.com/schnurbus/go-kegelmaster/commit/3d3b55ca17e8ad138e1d161eaf0236db6376f693))
+* **players:** rollenvergabe absichern und salden nicht mehr überschreiben ([#120](https://github.com/schnurbus/go-kegelmaster/issues/120)) ([feb8637](https://github.com/schnurbus/go-kegelmaster/commit/feb8637796f2e621c77ac3c2ce875e376f671941))
+* **transactions:** löschen und neuberechnen in einer transaktion ([#125](https://github.com/schnurbus/go-kegelmaster/issues/125)) ([d3ead4f](https://github.com/schnurbus/go-kegelmaster/commit/d3ead4f4e053645d7159287190cd010f3b30685e))
+
 ## [0.10.0](https://github.com/schnurbus/go-kegelmaster/compare/v0.9.0...v0.10.0) (2026-11-30)
 
 
