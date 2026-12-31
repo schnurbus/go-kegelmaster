@@ -23,6 +23,7 @@ import {
 
 import type { Competition, ScoringType } from "@/types/competition";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useOnChange } from "@/hooks/use-on-change";
 
 const SCORING_OPTIONS: { value: ScoringType; label: string }[] = [
   { value: "winner", label: "Gewinner" },
@@ -52,7 +53,7 @@ export function CompetitionDialog({
   const [displayOrder, setDisplayOrder] = React.useState("");
   const isEdit = !!competition;
 
-  React.useEffect(() => {
+  useOnChange([open, competition], () => {
     if (open && competition) {
       setName(competition.name);
       setScoringType(competition.scoring_type);
@@ -64,7 +65,7 @@ export function CompetitionDialog({
       setIsGenderSpecific(false);
       setDisplayOrder("");
     }
-  }, [open, competition]);
+  });
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

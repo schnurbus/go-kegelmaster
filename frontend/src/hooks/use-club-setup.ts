@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 export type SetupStepId =
   | "club"
@@ -35,11 +37,12 @@ export function useClubSetup(clubId: string | null, enabled: boolean) {
     }
   }, [clubId, enabled]);
 
-  useEffect(() => {
+  useOnChange([clubId, enabled], () => {
     setSetup(null);
     setLoadedFor(null);
-    void reload();
-  }, [reload]);
+  });
+
+  useLoad(reload);
 
   const ready = !enabled || (!!clubId && loadedFor === clubId);
   const visible = enabled && !!setup && !setup.dismissed && !setup.complete;

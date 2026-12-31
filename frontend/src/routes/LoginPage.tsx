@@ -38,7 +38,9 @@ function LoginPage() {
   const [autofillRun, setAutofillRun] = useState(0);
   const autofillAbort = useRef<AbortController | null>(null);
   const rememberMeRef = useRef(rememberMe);
-  rememberMeRef.current = rememberMe;
+  useEffect(() => {
+    rememberMeRef.current = rememberMe;
+  }, [rememberMe]);
   const { login, loginWithPasskey } = useAuth();
   const enterInvitedClub = useEnterInvitedClub();
   const navigate = useNavigate();

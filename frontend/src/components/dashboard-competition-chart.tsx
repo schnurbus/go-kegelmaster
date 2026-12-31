@@ -44,13 +44,14 @@ function sanitizeKey(name: string): string {
 
 export function DashboardCompetitionChart() {
   const { activeClub } = useClub();
+  const activeClubId = activeClub?.id;
   const { competitions } = useDashboardCompetitionData();
   const [history, setHistory] = useState<CompetitionHistoryDay[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!activeClub || competitions.length === 0) return;
+    if (!activeClubId || competitions.length === 0) return;
 
     let cancelled = false;
     queueMicrotask(() => {
@@ -65,7 +66,7 @@ export function DashboardCompetitionChart() {
     const sinceStr = since.toISOString().slice(0, 10);
 
     fetch(
-      `/api/clubs/${activeClub.id}/players/me/competition-history?since=${sinceStr}`,
+      `/api/clubs/${activeClubId}/players/me/competition-history?since=${sinceStr}`,
       { credentials: "include" }
     )
       .then((r) => {
@@ -89,7 +90,7 @@ export function DashboardCompetitionChart() {
     return () => {
       cancelled = true;
     };
-  }, [activeClub?.id, competitions.length]);
+  }, [activeClubId, competitions.length]);
 
   const { chartData, chartConfig, dataKeys } = useMemo(() => {
     const compMap = new Map<string, string>();

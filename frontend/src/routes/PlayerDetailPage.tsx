@@ -31,6 +31,8 @@ import { toast } from "sonner";
 
 import type { Player, Role } from "@/types/player";
 import { formatCentsToEuro } from "@/types/player";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 function PlayerDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,10 +48,8 @@ function PlayerDetailPage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const [isRecalculating, setIsRecalculating] = React.useState(false);
 
-  const fetchPlayer = React.useCallback(async () => {
+  const loadPlayer = React.useCallback(async () => {
     if (!activeClub || !id) return;
-
-    setIsLoading(true);
     try {
       const response = await fetch(
         `/api/clubs/${activeClub.id}/players/${id}`,
@@ -97,12 +97,17 @@ function PlayerDetailPage() {
     }
   }, [activeClub]);
 
-  React.useEffect(() => {
-    if (activeClub) {
-      fetchPlayer();
-      fetchRoles();
-    }
-  }, [activeClub, fetchPlayer, fetchRoles]);
+  useOnChange([activeClub, id], () => {
+    if (activeClub) setIsLoading(true);
+  });
+
+  useLoad(loadPlayer);
+  useLoad(fetchRoles);
+
+  const fetchPlayer = () => {
+    setIsLoading(true);
+    return loadPlayer();
+  };
 
   React.useEffect(() => {
     if (player) setTitle(player.name);

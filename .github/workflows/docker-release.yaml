@@ -18,9 +18,14 @@ jobs:
     permissions:
       contents: read
 
-  # Only starts when both test jobs succeeded.
+  frontend-checks:
+    uses: ./.github/workflows/frontend-checks.yaml
+    permissions:
+      contents: read
+
+  # Only starts when all three check jobs succeeded.
   build-and-push:
-    needs: [go-tests, e2e-tests]
+    needs: [go-tests, e2e-tests, frontend-checks]
     runs-on: ubuntu-latest
     permissions:
       contents: read

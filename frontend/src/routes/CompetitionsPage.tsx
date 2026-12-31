@@ -7,6 +7,8 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useOpenFromQuery } from "@/hooks/use-open-from-query";
 import type { Competition } from "@/types/competition";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 function CompetitionsPage() {
   const { activeClub } = useClub();
@@ -20,10 +22,8 @@ function CompetitionsPage() {
   const [competitionToDelete, setCompetitionToDelete] =
     React.useState<Competition | null>(null);
 
-  const fetchCompetitions = React.useCallback(async () => {
+  const loadCompetitions = React.useCallback(async () => {
     if (!activeClub) return;
-
-    setIsLoading(true);
     try {
       const response = await fetch(
         `/api/clubs/${activeClub.id}/competitions`,
@@ -47,11 +47,16 @@ function CompetitionsPage() {
     }
   }, [activeClub]);
 
-  React.useEffect(() => {
-    if (activeClub) {
-      fetchCompetitions();
-    }
-  }, [activeClub, fetchCompetitions]);
+  useOnChange([activeClub], () => {
+    if (activeClub) setIsLoading(true);
+  });
+
+  useLoad(loadCompetitions);
+
+  const fetchCompetitions = () => {
+    setIsLoading(true);
+    return loadCompetitions();
+  };
 
   const handleCreate = () => {
     setSelectedCompetition(null);

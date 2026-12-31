@@ -27,6 +27,8 @@ import { usePageTitle } from "@/context/PageTitleContext";
 import { toast } from "sonner";
 
 import type { Role } from "@/types/role";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 function RoleDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -39,10 +41,8 @@ function RoleDetailPage() {
   const [isEditDialogOpen, setIsEditDialogOpen] = React.useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
 
-  const fetchRole = React.useCallback(async () => {
+  const loadRole = React.useCallback(async () => {
     if (!activeClub || !id) return;
-
-    setIsLoading(true);
     try {
       const response = await fetch(
         `/api/clubs/${activeClub.id}/roles/${id}`,
@@ -70,11 +70,16 @@ function RoleDetailPage() {
     }
   }, [activeClub, id, navigate]);
 
-  React.useEffect(() => {
-    if (activeClub) {
-      fetchRole();
-    }
-  }, [activeClub, fetchRole]);
+  useOnChange([activeClub, id], () => {
+    if (activeClub) setIsLoading(true);
+  });
+
+  useLoad(loadRole);
+
+  const fetchRole = () => {
+    setIsLoading(true);
+    return loadRole();
+  };
 
   React.useEffect(() => {
     if (role) setTitle(role.name);

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useClub } from "@/context/ClubContext";
 import type { Competition } from "@/types/competition";
 import type { Player } from "@/types/player";
+import { useOnChange } from "@/hooks/use-on-change";
 
 export interface GameDayDetailParticipant {
   participant: {
@@ -54,7 +55,7 @@ export function useDashboardCompetitionData(): DashboardCompetitionData {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useOnChange([activeClub], () => {
     if (!activeClub) {
       setCompetitions([]);
       setLastGameDayDetail(null);
@@ -62,10 +63,14 @@ export function useDashboardCompetitionData(): DashboardCompetitionData {
       setIsLoading(false);
       return;
     }
-
-    let cancelled = false;
     setError(null);
     setIsLoading(true);
+  });
+
+  useEffect(() => {
+    if (!activeClub) return;
+
+    let cancelled = false;
 
     const run = async () => {
       try {

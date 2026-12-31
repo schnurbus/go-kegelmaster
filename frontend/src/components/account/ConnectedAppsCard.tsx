@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table";
 import { errorMessage, oauthCsrfToken } from "@/lib/oauth";
 import type { OAuthGrant } from "@/types/oauth";
+import { useLoad } from "@/hooks/use-load";
 
 function formatDate(value: string | null): string {
   if (!value) return "–";
@@ -46,8 +47,7 @@ export function ConnectedAppsCard() {
   const [toRevoke, setToRevoke] = React.useState<OAuthGrant | null>(null);
   const [isRevoking, setIsRevoking] = React.useState(false);
 
-  const fetchGrants = React.useCallback(async () => {
-    setIsLoading(true);
+  const loadGrants = React.useCallback(async () => {
     try {
       const response = await fetch("/api/oauth/grants", { credentials: "include" });
       if (!response.ok) throw new Error();
@@ -60,9 +60,12 @@ export function ConnectedAppsCard() {
     }
   }, []);
 
-  React.useEffect(() => {
-    fetchGrants();
-  }, [fetchGrants]);
+  useLoad(loadGrants);
+
+  const fetchGrants = () => {
+    setIsLoading(true);
+    return loadGrants();
+  };
 
   const handleRevoke = async () => {
     if (!toRevoke) return;

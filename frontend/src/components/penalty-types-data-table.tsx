@@ -62,6 +62,70 @@ type PenaltyTypesDataTableProps = {
   canDelete?: boolean;
 };
 
+function DisplayOrderCell({
+  penaltyType,
+  onUpdateDisplayOrder,
+}: {
+  penaltyType: PenaltyType;
+  onUpdateDisplayOrder?: (penaltyType: PenaltyType, newOrder: number) => void;
+}) {
+  const [isEditing, setIsEditing] = React.useState(false);
+  const [editValue, setEditValue] = React.useState(
+    penaltyType.display_order.toString()
+  );
+
+  const startEditing = () => {
+    if (!onUpdateDisplayOrder) return;
+    setEditValue(penaltyType.display_order.toString());
+    setIsEditing(true);
+  };
+
+  const handleBlur = () => {
+    const newOrder = parseInt(editValue, 10);
+    if (!isNaN(newOrder) && newOrder >= 0 && onUpdateDisplayOrder) {
+      onUpdateDisplayOrder(penaltyType, newOrder);
+    } else {
+      setEditValue(penaltyType.display_order.toString());
+    }
+    setIsEditing(false);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      handleBlur();
+    } else if (e.key === "Escape") {
+      setEditValue(penaltyType.display_order.toString());
+      setIsEditing(false);
+    }
+  };
+
+  if (isEditing && onUpdateDisplayOrder) {
+    return (
+      <div className="flex justify-center">
+        <Input
+          type="number"
+          min="0"
+          value={editValue}
+          onChange={(e) => setEditValue(e.target.value)}
+          onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
+          className="w-20 text-center"
+          autoFocus
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="text-center cursor-pointer hover:bg-muted rounded px-2 py-1"
+      onClick={startEditing}
+    >
+      {penaltyType.display_order}
+    </div>
+  );
+}
+
 export function PenaltyTypesDataTable({
   penaltyTypes,
   onEdit,
@@ -92,58 +156,12 @@ export function PenaltyTypesDataTable({
     {
       accessorKey: "display_order",
       header: () => <div className="text-center">Reihenfolge</div>,
-      cell: ({ row }) => {
-        const penaltyType = row.original;
-        const [isEditing, setIsEditing] = React.useState(false);
-        const [editValue, setEditValue] = React.useState(
-          penaltyType.display_order.toString()
-        );
-
-        const handleBlur = () => {
-          const newOrder = parseInt(editValue, 10);
-          if (!isNaN(newOrder) && newOrder >= 0 && onUpdateDisplayOrder) {
-            onUpdateDisplayOrder(penaltyType, newOrder);
-          } else {
-            setEditValue(penaltyType.display_order.toString());
-          }
-          setIsEditing(false);
-        };
-
-        const handleKeyDown = (e: React.KeyboardEvent) => {
-          if (e.key === "Enter") {
-            handleBlur();
-          } else if (e.key === "Escape") {
-            setEditValue(penaltyType.display_order.toString());
-            setIsEditing(false);
-          }
-        };
-
-        if (isEditing && onUpdateDisplayOrder) {
-          return (
-            <div className="flex justify-center">
-              <Input
-                type="number"
-                min="0"
-                value={editValue}
-                onChange={(e) => setEditValue(e.target.value)}
-                onBlur={handleBlur}
-                onKeyDown={handleKeyDown}
-                className="w-20 text-center"
-                autoFocus
-              />
-            </div>
-          );
-        }
-
-        return (
-          <div
-            className="text-center cursor-pointer hover:bg-muted rounded px-2 py-1"
-            onClick={() => onUpdateDisplayOrder && setIsEditing(true)}
-          >
-            {penaltyType.display_order}
-          </div>
-        );
-      },
+      cell: ({ row }) => (
+        <DisplayOrderCell
+          penaltyType={row.original}
+          onUpdateDisplayOrder={onUpdateDisplayOrder}
+        />
+      ),
     },
     {
       accessorKey: "name",

@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/table";
 import type { ApiToken, CreatedApiToken } from "@/types/api-token";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useLoad } from "@/hooks/use-load";
 
 const EXPIRY_OPTIONS = [
   { value: "30", label: "30 Tage" },
@@ -108,8 +109,7 @@ function ApiTokensPage() {
   const [toDelete, setToDelete] = React.useState<ApiToken | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
-  const fetchTokens = React.useCallback(async () => {
-    setIsLoading(true);
+  const loadTokens = React.useCallback(async () => {
     try {
       const response = await fetch("/api/auth/tokens", { credentials: "include" });
       if (!response.ok) throw new Error();
@@ -122,9 +122,12 @@ function ApiTokensPage() {
     }
   }, []);
 
-  React.useEffect(() => {
-    fetchTokens();
-  }, [fetchTokens]);
+  useLoad(loadTokens);
+
+  const fetchTokens = () => {
+    setIsLoading(true);
+    return loadTokens();
+  };
 
   const openCreate = () => {
     setName("");

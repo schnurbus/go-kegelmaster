@@ -8,6 +8,8 @@ import { useOpenFromQuery } from "@/hooks/use-open-from-query";
 import type { PenaltyType } from "@/types/penalty-type";
 import { toast } from "sonner";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 function PenaltyTypesPage() {
   const { activeClub } = useClub();
@@ -21,10 +23,8 @@ function PenaltyTypesPage() {
   const [penaltyTypeToDelete, setPenaltyTypeToDelete] =
     React.useState<PenaltyType | null>(null);
 
-  const fetchPenaltyTypes = React.useCallback(async () => {
+  const loadPenaltyTypes = React.useCallback(async () => {
     if (!activeClub) return;
-
-    setIsLoading(true);
     try {
       const response = await fetch(
         `/api/clubs/${activeClub.id}/penalty-types`,
@@ -48,11 +48,16 @@ function PenaltyTypesPage() {
     }
   }, [activeClub]);
 
-  React.useEffect(() => {
-    if (activeClub) {
-      fetchPenaltyTypes();
-    }
-  }, [activeClub, fetchPenaltyTypes]);
+  useOnChange([activeClub], () => {
+    if (activeClub) setIsLoading(true);
+  });
+
+  useLoad(loadPenaltyTypes);
+
+  const fetchPenaltyTypes = () => {
+    setIsLoading(true);
+    return loadPenaltyTypes();
+  };
 
   const handleCreate = () => {
     setSelectedPenaltyType(null);

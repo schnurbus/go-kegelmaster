@@ -8,6 +8,8 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { useOpenFromQuery } from "@/hooks/use-open-from-query";
 import type { Role } from "@/types/role";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 function RolesPage() {
   const navigate = useNavigate();
@@ -20,10 +22,8 @@ function RolesPage() {
   const [selectedRole, setSelectedRole] = React.useState<Role | null>(null);
   const [roleToDelete, setRoleToDelete] = React.useState<Role | null>(null);
 
-  const fetchRoles = React.useCallback(async () => {
+  const loadRoles = React.useCallback(async () => {
     if (!activeClub) return;
-
-    setIsLoading(true);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/roles`, {
         credentials: "include",
@@ -44,11 +44,16 @@ function RolesPage() {
     }
   }, [activeClub]);
 
-  React.useEffect(() => {
-    if (activeClub) {
-      fetchRoles();
-    }
-  }, [activeClub, fetchRoles]);
+  useOnChange([activeClub], () => {
+    if (activeClub) setIsLoading(true);
+  });
+
+  useLoad(loadRoles);
+
+  const fetchRoles = () => {
+    setIsLoading(true);
+    return loadRoles();
+  };
 
   const handleCreate = () => {
     setSelectedRole(null);

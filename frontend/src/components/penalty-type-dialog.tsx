@@ -17,6 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { PenaltyType } from "@/types/penalty-type";
 import { formatMoneyInput } from "@/types/player";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useOnChange } from "@/hooks/use-on-change";
 
 type PenaltyTypeDialogProps = {
   open: boolean;
@@ -41,7 +42,7 @@ export function PenaltyTypeDialog({
   const [allowsDecimalQuantity, setAllowsDecimalQuantity] = React.useState(false);
   const isEdit = !!penaltyType;
 
-  React.useEffect(() => {
+  useOnChange([open, penaltyType], () => {
     if (open && penaltyType) {
       setName(penaltyType.name);
       setDescription(penaltyType.description || "");
@@ -55,7 +56,7 @@ export function PenaltyTypeDialog({
       setDisplayOrder("");
       setAllowsDecimalQuantity(false);
     }
-  }, [open, penaltyType]);
+  });
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

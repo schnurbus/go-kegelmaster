@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { ShieldIcon } from "lucide-react";
 import type { Player, Role } from "@/types/player";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 function PlayersPage() {
   const navigate = useNavigate();
@@ -43,10 +45,8 @@ function PlayersPage() {
   const [inviteAfterCreate, setInviteAfterCreate] = React.useState(false);
   const [playerToInvite, setPlayerToInvite] = React.useState<Player | null>(null);
 
-  const fetchPlayers = React.useCallback(async () => {
+  const loadPlayers = React.useCallback(async () => {
     if (!activeClub) return;
-
-    setIsLoading(true);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/players`, {
         credentials: "include",
@@ -70,8 +70,6 @@ function PlayersPage() {
   const fetchRoles = React.useCallback(async () => {
     if (!activeClub) return;
 
-    setIsRolesLoading(true);
-    setRolesForbidden(false);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/roles`, {
         credentials: "include",
@@ -108,17 +106,30 @@ function PlayersPage() {
     }
   }, [activeClub]);
 
-  React.useEffect(() => {
-    if (activeClub) {
-      fetchPlayers();
-      fetchRoles();
-      fetchOwnPlayer();
-    }
-  }, [activeClub, fetchPlayers, fetchRoles, fetchOwnPlayer]);
+  useOnChange([activeClub], () => {
+    if (!activeClub) return;
+    setIsLoading(true);
+    setIsRolesLoading(true);
+    setRolesForbidden(false);
+  });
+
+  useLoad(loadPlayers);
+  useLoad(fetchRoles);
+  useLoad(fetchOwnPlayer);
+
+  const fetchPlayers = () => {
+    setIsLoading(true);
+    return loadPlayers();
+  };
 
   const handleCreate = (linkMe = false) => {
     setSelectedPlayer(null);
     setLinkMePreset(linkMe);
+    setIsDialogOpen(true);
+  };
+
+  const handleEdit = (player: Player) => {
+    setSelectedPlayer(player);
     setIsDialogOpen(true);
   };
 
@@ -145,11 +156,6 @@ function PlayersPage() {
     navigate(`/app/players/${player.id}`);
   };
 
-  const handleEdit = (player: Player) => {
-    setSelectedPlayer(player);
-    setIsDialogOpen(true);
-  };
-
   const handleDelete = (player: Player) => {
     setPlayerToDelete(player);
     setIsDeleteDialogOpen(true);
@@ -165,13 +171,13 @@ function PlayersPage() {
   };
 
   // Opens the edit dialog (with the invitation) once the create dialog closed.
-  React.useEffect(() => {
+  useOnChange([playerToInvite, isDialogOpen], () => {
     if (playerToInvite && !isDialogOpen) {
       setSelectedPlayer(playerToInvite);
       setPlayerToInvite(null);
       setIsDialogOpen(true);
     }
-  }, [playerToInvite, isDialogOpen]);
+  });
 
   if (!activeClub) {
     return (

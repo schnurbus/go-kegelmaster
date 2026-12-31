@@ -40,6 +40,7 @@ import {
   suggestPasskeyName,
 } from "@/lib/passkey";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useLoad } from "@/hooks/use-load";
 
 const MAX_NAME_LENGTH = 100;
 
@@ -86,8 +87,7 @@ export function PasskeysCard() {
   const [toDelete, setToDelete] = React.useState<Passkey | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
 
-  const fetchPasskeys = React.useCallback(async () => {
-    setIsLoading(true);
+  const loadPasskeys = React.useCallback(async () => {
     try {
       const response = await fetch("/api/auth/passkeys", { credentials: "include" });
       if (!response.ok) throw new Error();
@@ -100,9 +100,12 @@ export function PasskeysCard() {
     }
   }, []);
 
-  React.useEffect(() => {
-    fetchPasskeys();
-  }, [fetchPasskeys]);
+  useLoad(loadPasskeys);
+
+  const fetchPasskeys = () => {
+    setIsLoading(true);
+    return loadPasskeys();
+  };
 
   const openAdd = () => {
     setName(suggestPasskeyName());

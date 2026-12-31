@@ -6,6 +6,7 @@ import type {
   MyPermissionsResponse,
   UsePermissionsReturn,
 } from "@/types/permissions";
+import { useOnChange } from "@/hooks/use-on-change";
 
 function hasPerm(
   permissions: MyPermissionsResponse["permissions"],
@@ -26,18 +27,19 @@ export function usePermissions(clubId: string | null): UsePermissionsReturn {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  useOnChange([clubId], () => {
+    setError(null);
+    setIsLoading(!!clubId);
     if (!clubId) {
       setIsOwner(false);
       setPermissions([]);
-      setIsLoading(false);
-      setError(null);
-      return;
     }
+  });
+
+  useEffect(() => {
+    if (!clubId) return;
 
     let cancelled = false;
-    setError(null);
-    setIsLoading(true);
 
     fetch(`/api/clubs/${clubId}/permissions/me`, { credentials: "include" })
       .then((res) => {

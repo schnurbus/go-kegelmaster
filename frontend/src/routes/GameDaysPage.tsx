@@ -5,6 +5,9 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { GameDaysDataTable } from "@/components/game-days-data-table";
 import type { GameDaySummary } from "@/types/gameday";
 import { toast } from "sonner";
+import { useOnChange } from "@/hooks/use-on-change";
+import { errorMessage } from "@/lib/error-message";
+import { useLoad } from "@/hooks/use-load";
 
 function GameDaysPage() {
   const navigate = useNavigate();
@@ -24,10 +27,8 @@ function GameDaysPage() {
     return data.csrf_token;
   }, []);
 
-  const fetchGameDays = React.useCallback(async () => {
+  const loadGameDays = React.useCallback(async () => {
     if (!activeClub) return;
-
-    setIsLoading(true);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/gamedays/summaries`, {
         credentials: "include",
@@ -47,9 +48,16 @@ function GameDaysPage() {
     }
   }, [activeClub]);
 
-  React.useEffect(() => {
-    fetchGameDays();
-  }, [fetchGameDays]);
+  useOnChange([activeClub], () => {
+    if (activeClub) setIsLoading(true);
+  });
+
+  useLoad(loadGameDays);
+
+  const fetchGameDays = () => {
+    setIsLoading(true);
+    return loadGameDays();
+  };
 
   const handleCreateGameDay = () => {
     navigate("/app/gamedays/new");
@@ -87,9 +95,9 @@ function GameDaysPage() {
       toast.success("Spieltag gelöscht");
       navigate("/app/gamedays", { replace: true });
       fetchGameDays();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error deleting game day:", error);
-      toast.error(error.message || "Fehler beim Löschen");
+      toast.error(errorMessage(error, "Fehler beim Löschen"));
     }
   };
 

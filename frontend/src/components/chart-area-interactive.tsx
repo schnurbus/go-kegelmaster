@@ -28,6 +28,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui/toggle-group"
+import { useOnChange } from "@/hooks/use-on-change"
 const chartData = [
   { date: "2024-04-01", desktop: 222, mobile: 150 },
   { date: "2024-04-02", desktop: 97, mobile: 180 },
@@ -140,11 +141,11 @@ export function ChartAreaInteractive() {
   const isMobile = useIsMobile()
   const [timeRange, setTimeRange] = React.useState("30d")
 
-  React.useEffect(() => {
+  useOnChange([isMobile], () => {
     if (isMobile) {
       setTimeRange("7d")
     }
-  }, [isMobile])
+  })
 
   const filteredData = chartData.filter((item) => {
     const date = new Date(item.date)

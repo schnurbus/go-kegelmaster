@@ -340,9 +340,9 @@ Weitere Entitäten kommen mit der Zeit dazu
 - Hosting: kokal
 
 ### CI/CD
-- GitHub Actions bei jedem Pull Request: Go-Tests (`go vet`, `go test -race`, `go-tests.yaml`) und Playwright (`e2e-tests.yaml`).
-- Bei Push auf `main` und bei Releases rufen `docker-publish.yaml` und `docker-release.yaml` dieselben Tests auf; das Image wird erst gebaut, wenn beide grün sind.
-- Jeder Push auf `main` mit grünen Tests baut `ghcr.io/schnurbus/go-kegelmaster` mit den Tags `<sha>` und `main-<YYYYMMDDHHmmss>-<sha>` (UTC, sortierbar); Releases (Release Please) zusätzlich mit SemVer-Tags.
+- GitHub Actions bei jedem Pull Request: Go-Tests (`go vet`, `go test -race`, `go-tests.yaml`), Frontend-Prüfung (ESLint ohne Fehler und Warnungen, Typprüfung und Build, `frontend-checks.yaml`) und Playwright (`e2e-tests.yaml`).
+- Bei Push auf `main` und bei Releases rufen `docker-publish.yaml` und `docker-release.yaml` dieselben Prüfungen auf; das Image wird erst gebaut, wenn alle drei grün sind.
+- Jeder Push auf `main` mit grünen Prüfungen baut `ghcr.io/schnurbus/go-kegelmaster` mit den Tags `<sha>` und `main-<YYYYMMDDHHmmss>-<sha>` (UTC, sortierbar); Releases (Release Please) zusätzlich mit SemVer-Tags.
 
 ### Umgebungen
 - **Produktion** `https://kegelmaster.schnurbus.net`: Kubernetes (FluxCD, Repo `talos-fluxcd`, `clusters/talos/apps/kegelmaster`), folgt nur SemVer-Releases.
