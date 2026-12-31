@@ -542,12 +542,13 @@ func TestMCP_UnauthorizedAnnouncesResourceMetadata(t *testing.T) {
 		t.Fatalf("expected 401 with %q, got %d %q", want, resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
 	}
 
-	// Unknown OAuth token: 401 with the same challenge.
+	// Unknown OAuth token: the challenge also carries the error code (RFC 6750, section 3.1).
+	want = `Bearer error="invalid_token", resource_metadata="` + testIssuer + `/.well-known/oauth-protected-resource"`
 	mock.ExpectQuery(`FROM oauth_tokens t\s+JOIN oauth_grants g`).WillReturnRows(sqlmock.NewRows(oauthTokenColumns))
 	resp = doRequest(t, srv, mcpRequest("Bearer "+testOAuthAccess))
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("WWW-Authenticate") != want {
-		t.Fatalf("expected 401 with challenge for invalid token, got %d %q", resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
+		t.Fatalf("expected 401 with %q for invalid token, got %d %q", want, resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
 	}
 	expectMet(t, mock)
 }
