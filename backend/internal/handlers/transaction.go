@@ -370,6 +370,9 @@ func (h *Handler) HandleDeleteTransaction(c fiber.Ctx) error {
 
 	// Delete transaction
 	if err := h.TransactionRepo.Delete(ctx, txID); err != nil {
+		if errors.Is(err, transaction.ErrNotFound) {
+			return fiber.NewError(fiber.StatusNotFound, "Transaktion nicht gefunden")
+		}
 		if errors.Is(err, transaction.ErrNotManual) {
 			return fiber.NewError(fiber.StatusBadRequest, "Nur manuelle Transaktionen können gelöscht werden")
 		}

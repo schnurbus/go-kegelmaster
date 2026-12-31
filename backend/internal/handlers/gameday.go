@@ -432,35 +432,14 @@ func (h *Handler) HandleDeleteGameDay(c fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusNotFound, "Spieltag nicht gefunden")
 	}
 
-	// Collect affected player IDs before delete (CASCADE will remove transactions)
-	txs, err := h.TransactionRepo.ListByGameDay(ctx, gameDayID)
+	// Deletes the bookings as well and rebuilds the balances in one step.
+	err = h.TransactionRepo.DeleteGameDay(ctx, clubID, gameDayID)
 	if err != nil {
-		slog.Error("list transactions by game day", "error", err)
-		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
-	}
-	affectedPlayerIDs := make(map[string]struct{})
-	for _, tx := range txs {
-		if tx.PlayerID != nil && *tx.PlayerID != "" {
-			affectedPlayerIDs[*tx.PlayerID] = struct{}{}
+		if errors.Is(err, gameday.ErrNotFound) {
+			return fiber.NewError(fiber.StatusNotFound, "Spieltag nicht gefunden")
 		}
-	}
-
-	err = h.GameDayRepo.Delete(ctx, gameDayID)
-	if err != nil {
 		slog.Error("delete game day", "error", err)
 		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
-	}
-
-	// Recalculate balances after CASCADE removed transactions
-	for playerID := range affectedPlayerIDs {
-		if err := h.TransactionRepo.RecalculatePlayerBalance(ctx, playerID); err != nil {
-			slog.Error("recalculate player balance after game day delete", "player_id", playerID, "error", err)
-			// Continue with other players and club
-		}
-	}
-	if err := h.TransactionRepo.RecalculateClubBalance(ctx, existing.ClubID); err != nil {
-		slog.Error("recalculate club balance after game day delete", "error", err)
-		// Already returned 204; balance will be wrong until next recalc
 	}
 
 	audit.LogAudit(c, u.ID, audit.ActionGameDayDeleted, "club_id", clubID, "gameday_id", gameDayID)
@@ -591,20 +570,14 @@ func (h *Handler) HandleRemoveParticipant(c fiber.Ctx) error {
 		return fiber.NewError(fiber.StatusNotFound, "Spieltag nicht gefunden")
 	}
 
-	err = h.GameDayRepo.RemoveParticipant(ctx, gameDayID, playerID)
+	// Deletes the fee bookings as well and rebuilds the balance in one step.
+	err = h.TransactionRepo.RemoveParticipant(ctx, clubID, gameDayID, playerID)
 	if err != nil {
 		if errors.Is(err, gameday.ErrParticipantNotFound) {
 			return fiber.NewError(fiber.StatusNotFound, "Teilnehmer nicht gefunden")
 		}
 		slog.Error("remove participant", "error", err)
 		return fiber.NewError(fiber.StatusInternalServerError, "Interner Fehler")
-	}
-
-	// Removing a participant cascades to its fees and their transactions;
-	// rebuild the player balance from the remaining ledger.
-	if err := h.TransactionRepo.RecalculatePlayerBalance(ctx, playerID); err != nil {
-		slog.Error("recalculate player balance after participant removal", "player_id", playerID, "error", err)
-		return fiber.NewError(fiber.StatusInternalServerError, "Teilnehmer entfernt, Saldo konnte nicht neu berechnet werden")
 	}
 
 	audit.LogAudit(c, u.ID, audit.ActionParticipantRemoved, "club_id", clubID, "gameday_id", gameDayID, "player_id", playerID)

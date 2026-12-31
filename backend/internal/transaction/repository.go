@@ -586,87 +586,6 @@ func (r *Repository) GetByGameDayFee(ctx context.Context, gameDayFeeID string) (
 	return dbTransactionToTransaction(dbTx), nil
 }
 
-// DeleteFeeTransaction deletes a fee or base_fee transaction and reverts player balance.
-// Used when updating fee counts so that re-import remains idempotent.
-func (r *Repository) DeleteFeeTransaction(ctx context.Context, id string) error {
-	tx, err := r.GetByID(ctx, id)
-	if err != nil {
-		return err
-	}
-	if tx.TransactionType != TransactionTypeFee && tx.TransactionType != TransactionTypeBaseFee {
-		return ErrNotManual
-	}
-
-	dbTx, err := r.database.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("failed to begin transaction: %w", err)
-	}
-	defer dbTx.Rollback()
-
-	qtx := r.queries.WithTx(dbTx)
-
-	if tx.PlayerID != nil {
-		playerEntity, err := r.playerRepo.GetByID(ctx, *tx.PlayerID)
-		if err != nil {
-			return fmt.Errorf("failed to get player: %w", err)
-		}
-		// Revert: fee amount is negative (debt), so add it back to reduce debt
-		newBalance := playerEntity.Balance - tx.Amount
-		err = qtx.UpdatePlayerBalance(ctx, db.UpdatePlayerBalanceParams{
-			ID:        playerEntity.ID,
-			Balance:   int32(newBalance),
-			UpdatedAt: time.Now(),
-		})
-		if err != nil {
-			return fmt.Errorf("failed to revert player balance: %w", err)
-		}
-	}
-
-	if err := qtx.DeleteTransaction(ctx, id); err != nil {
-		return fmt.Errorf("failed to delete transaction: %w", err)
-	}
-	if err := dbTx.Commit(); err != nil {
-		return fmt.Errorf("failed to commit: %w", err)
-	}
-	return nil
-}
-
-// Delete deletes a manual transaction and recalculates affected player and club balances from remaining transactions.
-func (r *Repository) Delete(ctx context.Context, id string) error {
-	tx, err := r.GetByID(ctx, id)
-	if err != nil {
-		return err
-	}
-	if !tx.TransactionType.IsManual() {
-		return ErrNotManual
-	}
-
-	dbTx, err := r.database.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("failed to begin transaction: %w", err)
-	}
-	defer dbTx.Rollback()
-
-	qtx := r.queries.WithTx(dbTx)
-	if err := qtx.DeleteTransaction(ctx, id); err != nil {
-		return fmt.Errorf("failed to delete transaction: %w", err)
-	}
-	if err := dbTx.Commit(); err != nil {
-		return fmt.Errorf("failed to commit: %w", err)
-	}
-
-	// Recalculate balances so they match the sum of remaining transactions
-	if tx.PlayerID != nil {
-		if err := r.RecalculatePlayerBalance(ctx, *tx.PlayerID); err != nil {
-			return fmt.Errorf("failed to recalculate player balance: %w", err)
-		}
-	}
-	if err := r.RecalculateClubBalance(ctx, tx.ClubID); err != nil {
-		return fmt.Errorf("failed to recalculate club balance: %w", err)
-	}
-	return nil
-}
-
 // GetGameDaySummary retrieves transaction summary for a game day
 func (r *Repository) GetGameDaySummary(ctx context.Context, gameDayID string) (*GameDayTransactionSummary, error) {
 	summary, err := r.queries.GetGameDayTransactionSummary(ctx, &gameDayID)
@@ -689,39 +608,6 @@ func (r *Repository) GetGameDaySummary(ctx context.Context, gameDayID string) (*
 		BaseFeeCount: summary.BaseFeeCount,
 		FeeCount:     summary.FeeCount,
 	}, nil
-}
-
-// RecalculatePlayerBalance recomputes the player balance from start_balance + SUM(amount) of transactions that affect player balance (base_fee, fee, deposit). Tip does not change player balance.
-func (r *Repository) RecalculatePlayerBalance(ctx context.Context, playerID string) error {
-	playerEntity, err := r.playerRepo.GetByID(ctx, playerID)
-	if err != nil {
-		return fmt.Errorf("failed to get player: %w", err)
-	}
-	sum, err := r.queries.SumPlayerBalanceDelta(ctx, &playerID)
-	if err != nil {
-		return fmt.Errorf("failed to sum transactions: %w", err)
-	}
-	newBalance := playerEntity.StartBalance + int(sum)
-	now := time.Now()
-	return r.queries.UpdatePlayerBalance(ctx, db.UpdatePlayerBalanceParams{
-		ID:        playerID,
-		Balance:   int32(newBalance),
-		UpdatedAt: now,
-	})
-}
-
-// RecalculateClubBalance recomputes the club balance from start_balance + SUM(amount) of transactions that affect the till (deposit, tip, expense). Base_fee and fee do not change club cash.
-func (r *Repository) RecalculateClubBalance(ctx context.Context, clubID string) error {
-	clubEntity, err := r.clubRepo.GetByID(ctx, clubID)
-	if err != nil {
-		return fmt.Errorf("failed to get club: %w", err)
-	}
-	sum, err := r.queries.SumAmountByClubCash(ctx, clubID)
-	if err != nil {
-		return fmt.Errorf("failed to sum transactions: %w", err)
-	}
-	newBalance := clubEntity.StartBalance + int(sum)
-	return r.clubRepo.UpdateBalance(ctx, clubID, newBalance)
 }
 
 // Helper functions

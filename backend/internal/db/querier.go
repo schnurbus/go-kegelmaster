@@ -109,6 +109,9 @@ type Querier interface {
 	GetAdminUser(ctx context.Context, id string) (GetAdminUserRow, error)
 	GetAllClubs(ctx context.Context) ([]Club, error)
 	GetClubByID(ctx context.Context, id string) (Club, error)
+	// GetClubByIDForUpdate locks the club row against balance changes. NO KEY
+	// keeps concurrent inserts that only reference the club running.
+	GetClubByIDForUpdate(ctx context.Context, id string) (Club, error)
 	// Data behind the Ersteinrichtung of a club; own_players counts the players
 	// linked to the given user (the owner).
 	GetClubSetupCounts(ctx context.Context, arg GetClubSetupCountsParams) (GetClubSetupCountsRow, error)

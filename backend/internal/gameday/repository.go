@@ -108,25 +108,6 @@ func (r *Repository) Update(ctx context.Context, params UpdateGameDayParams) (Ga
 	return dbGameDayToGameDay(dbGameDay), nil
 }
 
-func (r *Repository) Delete(ctx context.Context, id string) error {
-	// Check if exists
-	_, err := r.queries.GetGameDayByID(ctx, id)
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrNotFound
-	}
-	if err != nil {
-		return err
-	}
-
-	// Delete (CASCADE will handle participants and fees)
-	err = r.queries.DeleteGameDay(ctx, id)
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
 func (r *Repository) CheckExistsByClubAndDate(ctx context.Context, clubID string, date time.Time) (bool, error) {
 	exists, err := r.queries.CheckGameDayExistsByClubAndDate(ctx, db.CheckGameDayExistsByClubAndDateParams{
 		ClubID: clubID,
@@ -156,31 +137,6 @@ func (r *Repository) AddParticipant(ctx context.Context, gameDayID, playerID str
 	}
 
 	return dbParticipantToParticipant(dbParticipant), nil
-}
-
-func (r *Repository) RemoveParticipant(ctx context.Context, gameDayID, playerID string) error {
-	// Check if exists
-	_, err := r.queries.GetParticipantByGameDayAndPlayer(ctx, db.GetParticipantByGameDayAndPlayerParams{
-		GameDayID: gameDayID,
-		PlayerID:  playerID,
-	})
-	if errors.Is(err, sql.ErrNoRows) {
-		return ErrParticipantNotFound
-	}
-	if err != nil {
-		return err
-	}
-
-	// Delete (CASCADE will handle fees)
-	err = r.queries.DeleteGameDayParticipant(ctx, db.DeleteGameDayParticipantParams{
-		GameDayID: gameDayID,
-		PlayerID:  playerID,
-	})
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 // SetParticipantAttended marks a participant as present or absent. Marking a
