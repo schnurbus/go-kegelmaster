@@ -74,7 +74,9 @@ export function DeletePlayerDialog({
           <AlertDialogTitle>Player wirklich löschen?</AlertDialogTitle>
           <AlertDialogDescription>
             Möchten Sie den Player "{player?.name}" wirklich löschen? Diese
-            Aktion kann nicht rückgängig gemacht werden.
+            Aktion kann nicht rückgängig gemacht werden. Hat der Player bereits
+            Buchungen, lässt er sich nicht löschen. Setzen Sie ihn dann beim
+            Bearbeiten auf „Inaktiv“.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

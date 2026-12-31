@@ -3,6 +3,7 @@ package player
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -420,16 +421,23 @@ func TestRepository_Delete(t *testing.T) {
 	clubID := uuid.NewString()
 	now := time.Now().UTC()
 
+	mock.ExpectBegin()
 	// First call: GetPlayerByID to check if player exists
 	mock.ExpectQuery(`SELECT id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at FROM players`).
 		WithArgs(playerID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
 			AddRow(playerID, clubID, nil, "00000000-0000-0000-0000-0000000000f1", "Test Player", 1000, 500, nil, false, nil, now, now))
 
+	mock.ExpectQuery(`CountTransactionsByPlayer`).
+		WithArgs(clubID, playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+
 	// Second call: DeletePlayer
 	mock.ExpectExec(`DELETE FROM players`).
 		WithArgs(playerID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
+
+	mock.ExpectCommit()
 
 	ctx := context.Background()
 	err = repo.Delete(ctx, playerID)
@@ -438,6 +446,39 @@ func TestRepository_Delete(t *testing.T) {
 		t.Fatalf("delete player: %v", err)
 	}
 
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet expectations: %v", err)
+	}
+}
+
+// A player with bookings stays: the cascade would remove their deposits from
+// the ledger.
+func TestRepository_Delete_WithTransactions(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("create sqlmock: %v", err)
+	}
+	defer db.Close()
+
+	repo := NewRepository(db)
+	playerID, clubID := uuid.NewString(), uuid.NewString()
+	now := time.Now().UTC()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(`GetPlayerByIDForUpdate`).
+		WithArgs(playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
+			AddRow(playerID, clubID, nil, "00000000-0000-0000-0000-0000000000f1", "Test Player", 1000, 500, nil, false, nil, now, now))
+	mock.ExpectQuery(`CountTransactionsByPlayer`).
+		WithArgs(clubID, playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(3))
+	mock.ExpectRollback()
+
+	err = repo.Delete(context.Background(), playerID)
+	var hasTx *HasTransactionsError
+	if !errors.As(err, &hasTx) || hasTx.Count != 3 {
+		t.Fatalf("Delete error = %v, want HasTransactionsError with 3", err)
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet expectations: %v", err)
 	}
@@ -454,10 +495,13 @@ func TestRepository_Delete_NotFound(t *testing.T) {
 
 	playerID := uuid.NewString()
 
+	mock.ExpectBegin()
 	// GetPlayerByID returns ErrNoRows
 	mock.ExpectQuery(`SELECT id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at FROM players`).
 		WithArgs(playerID).
 		WillReturnError(sql.ErrNoRows)
+
+	mock.ExpectRollback()
 
 	ctx := context.Background()
 	err = repo.Delete(ctx, playerID)
@@ -551,10 +595,13 @@ func TestRepository_Delete_DatabaseError(t *testing.T) {
 
 	playerID := uuid.NewString()
 
+	mock.ExpectBegin()
 	// GetPlayerByID returns a database error
 	mock.ExpectQuery(`SELECT id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at FROM players`).
 		WithArgs(playerID).
 		WillReturnError(sql.ErrConnDone)
+
+	mock.ExpectRollback()
 
 	ctx := context.Background()
 	err = repo.Delete(ctx, playerID)
@@ -584,16 +631,23 @@ func TestRepository_Delete_RowsAffectedError(t *testing.T) {
 	clubID := uuid.NewString()
 	now := time.Now().UTC()
 
+	mock.ExpectBegin()
 	// First call: GetPlayerByID succeeds
 	mock.ExpectQuery(`SELECT id, club_id, user_id, role_id, name, balance, start_balance, gender, inactive, partner_id, created_at, updated_at FROM players`).
 		WithArgs(playerID).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "club_id", "user_id", "role_id", "name", "balance", "start_balance", "gender", "inactive", "partner_id", "created_at", "updated_at"}).
 			AddRow(playerID, clubID, nil, "00000000-0000-0000-0000-0000000000f1", "Test Player", 1000, 500, nil, false, nil, now, now))
 
+	mock.ExpectQuery(`CountTransactionsByPlayer`).
+		WithArgs(clubID, playerID).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+
 	// Second call: DeletePlayer returns an error
 	mock.ExpectExec(`DELETE FROM players`).
 		WithArgs(playerID).
 		WillReturnError(sql.ErrConnDone)
+
+	mock.ExpectRollback()
 
 	ctx := context.Background()
 	err = repo.Delete(ctx, playerID)

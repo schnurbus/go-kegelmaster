@@ -172,6 +172,33 @@ func (q *Queries) GetClubByID(ctx context.Context, id string) (Club, error) {
 	return i, err
 }
 
+const getClubByIDForUpdate = `-- name: GetClubByIDForUpdate :one
+SELECT id, name, balance, start_balance, base_fee, auto_tip_enabled, couples_mode_enabled, user_id, created_at, updated_at, setup_dismissed_at FROM clubs
+WHERE id = $1
+FOR NO KEY UPDATE
+`
+
+// GetClubByIDForUpdate locks the club row against balance changes. NO KEY
+// keeps concurrent inserts that only reference the club running.
+func (q *Queries) GetClubByIDForUpdate(ctx context.Context, id string) (Club, error) {
+	row := q.db.QueryRowContext(ctx, getClubByIDForUpdate, id)
+	var i Club
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Balance,
+		&i.StartBalance,
+		&i.BaseFee,
+		&i.AutoTipEnabled,
+		&i.CouplesModeEnabled,
+		&i.UserID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SetupDismissedAt,
+	)
+	return i, err
+}
+
 const getClubSetupCounts = `-- name: GetClubSetupCounts :one
 SELECT
     (SELECT COUNT(*) FROM penalty_types pt WHERE pt.club_id = $1)::bigint AS penalty_types,

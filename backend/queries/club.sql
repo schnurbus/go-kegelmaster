@@ -62,6 +62,13 @@ SET
 WHERE id = sqlc.arg(id)
 RETURNING *;
 
+-- GetClubByIDForUpdate locks the club row against balance changes. NO KEY
+-- keeps concurrent inserts that only reference the club running.
+-- name: GetClubByIDForUpdate :one
+SELECT * FROM clubs
+WHERE id = $1
+FOR NO KEY UPDATE;
+
 -- name: UpdateClubBalance :exec
 UPDATE clubs
 SET balance = $1, updated_at = $2

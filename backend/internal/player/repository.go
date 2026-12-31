@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -14,13 +15,25 @@ var (
 	ErrNotFound = errors.New("player not found")
 )
 
+// HasTransactionsError is returned when a player with bookings is to be
+// deleted.
+type HasTransactionsError struct {
+	Count int64
+}
+
+func (e *HasTransactionsError) Error() string {
+	return fmt.Sprintf("player has %d transactions", e.Count)
+}
+
 type Repository struct {
-	queries *db.Queries
+	queries  *db.Queries
+	database *sql.DB
 }
 
 func NewRepository(dbConn *sql.DB) *Repository {
 	return &Repository{
-		queries: db.New(dbConn),
+		queries:  db.New(dbConn),
+		database: dbConn,
 	}
 }
 
@@ -199,21 +212,37 @@ func (r *Repository) Update(ctx context.Context, params UpdatePlayerParams) (Pla
 	return dbPlayerToPlayer(dbPlayer), nil
 }
 
+// Delete deletes a player without bookings. transactions.player_id cascades, so
+// deleting a player with bookings would also remove deposits from the ledger
+// while the money stays in the till. The row lock blocks new bookings for the
+// player between the count and the delete.
 func (r *Repository) Delete(ctx context.Context, id string) error {
-	// Check if player exists first
-	_, err := r.queries.GetPlayerByID(ctx, id)
+	tx, err := r.database.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	qtx := r.queries.WithTx(tx)
+
+	p, err := qtx.GetPlayerByIDForUpdate(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}
 	if err != nil {
 		return err
 	}
-
-	// Delete the player
-	err = r.queries.DeletePlayer(ctx, id)
+	count, err := qtx.CountTransactionsByPlayer(ctx, db.CountTransactionsByPlayerParams{
+		ClubID:   p.ClubID,
+		PlayerID: &id,
+	})
 	if err != nil {
 		return err
 	}
-
-	return nil
+	if count > 0 {
+		return &HasTransactionsError{Count: count}
+	}
+	if err := qtx.DeletePlayer(ctx, id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

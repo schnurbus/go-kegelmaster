@@ -96,7 +96,10 @@ function HelpPage() {
             <p>
               <strong>Spieler bearbeiten oder löschen:</strong> In der
               Spielerliste können Sie einen Spieler auswählen, um ihn zu
-              bearbeiten oder zu löschen.
+              bearbeiten oder zu löschen. Löschen geht nur, solange der
+              Spieler keine Buchungen hat. Sonst setzen Sie ihn beim
+              Bearbeiten auf „Inaktiv“; seine Buchungen bleiben dann in der
+              Kasse erhalten.
             </p>
             <p>
               <strong>Spieler mit Account verknüpfen:</strong> Wenn ein Spieler

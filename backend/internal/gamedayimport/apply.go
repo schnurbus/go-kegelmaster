@@ -198,7 +198,9 @@ func applyWrite(ctx context.Context, resolved *ResolvedInput, playerByName map[s
 						if existingFee, exists := existingFeeMap[col.PenaltyTypeID]; exists {
 							existingTx, err := deps.TransactionRepo.GetByGameDayFee(ctx, existingFee.ID)
 							if err == nil && existingTx != nil {
-								_ = deps.TransactionRepo.DeleteFeeTransaction(ctx, existingTx.ID)
+								if err := deps.TransactionRepo.DeleteFeeTransaction(ctx, existingTx.ID); err != nil {
+									return fmt.Errorf("Strafen-Buchung löschen: %w", err)
+								}
 							}
 						}
 					}
@@ -219,7 +221,9 @@ func applyWrite(ctx context.Context, resolved *ResolvedInput, playerByName map[s
 				if !rowIsDraft && isUpdate {
 					existingTx, err := deps.TransactionRepo.GetByGameDayFee(ctx, existingFee.ID)
 					if err == nil && existingTx != nil {
-						_ = deps.TransactionRepo.DeleteFeeTransaction(ctx, existingTx.ID)
+						if err := deps.TransactionRepo.DeleteFeeTransaction(ctx, existingTx.ID); err != nil {
+							return fmt.Errorf("Strafen-Buchung löschen: %w", err)
+						}
 					}
 				}
 

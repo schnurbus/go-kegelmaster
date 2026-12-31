@@ -167,16 +167,6 @@ func (r *Repository) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-// UpdateBalance updates only the balance and updated_at of a club (e.g. after recalculation).
-func (r *Repository) UpdateBalance(ctx context.Context, id string, balance int) error {
-	now := time.Now().UTC()
-	return r.queries.UpdateClubBalance(ctx, db.UpdateClubBalanceParams{
-		Balance:   int32(balance),
-		UpdatedAt: now,
-		ID:        id,
-	})
-}
-
 // UpdateOwner sets the club's owner (user_id) to the given new user ID.
 func (r *Repository) UpdateOwner(ctx context.Context, clubID, newUserID string) (Club, error) {
 	now := time.Now().UTC()
