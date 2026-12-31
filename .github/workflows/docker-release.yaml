@@ -8,7 +8,19 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  go-tests:
+    uses: ./.github/workflows/go-tests.yaml
+    permissions:
+      contents: read
+
+  e2e-tests:
+    uses: ./.github/workflows/e2e-tests.yaml
+    permissions:
+      contents: read
+
+  # Only starts when both test jobs succeeded.
   build-and-push:
+    needs: [go-tests, e2e-tests]
     runs-on: ubuntu-latest
     permissions:
       contents: read

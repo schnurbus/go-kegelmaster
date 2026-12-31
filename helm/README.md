@@ -79,9 +79,9 @@ Das Chart wird per FluxCD aus dem Repo `talos-fluxcd` deployt (Chart-Quelle: `he
 | Umgebung | Flux-Pfad | Image-Tags | Hostname |
 | --- | --- | --- | --- |
 | Produktion | `clusters/talos/apps/kegelmaster` | SemVer (`0.9.0`, nur Releases) | `kegelmaster.schnurbus.net` |
-| Test | `clusters/talos/apps/kegelmaster-test` | `main-<YYYYMMDDHHmmss>-<sha>` (jeder Push auf `main`) | `kegelmaster-test.schnurbus.net` |
+| Test | `clusters/talos/apps/kegelmaster-test` | `main-<YYYYMMDDHHmmss>-<sha>` (Push auf `main` mit grünen Tests) | `kegelmaster-test.schnurbus.net` |
 
-Die `main-*`-Tags erzeugt `.github/workflows/docker-publish.yaml`; Flux' `ImagePolicy` wählt per Zeitstempel das neueste. Die Test-Umgebung hat eine eigene Datenbank, verschickt keine E-Mails (kein `RESEND_API_KEY`; Einladungslinks stehen im Pod-Log) und läuft mit `replicaCount: 1`.
+Die `main-*`-Tags erzeugt `.github/workflows/docker-publish.yaml`, sobald Go- und Playwright-Tests grün sind; Flux' `ImagePolicy` wählt per Zeitstempel das neueste. Die Test-Umgebung hat eine eigene Datenbank, verschickt keine E-Mails (kein `RESEND_API_KEY`; Einladungslinks stehen im Pod-Log) und läuft mit `replicaCount: 1`.
 
 ## Prüfen ohne Cluster
 
