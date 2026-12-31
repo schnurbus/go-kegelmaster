@@ -18,6 +18,8 @@ import { ArrowLeftIcon, CalculatorIcon, Loader2Icon, SaveIcon, Trash2Icon, UserC
 import { DeleteClubDialog } from "@/components/delete-club-dialog";
 import { TransferClubOwnerDialog } from "@/components/transfer-club-owner-dialog";
 import { formatMoneyInput } from "@/types/player";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 function ClubEditPage() {
   const { clubId } = useParams<{ clubId: string }>();
@@ -39,9 +41,8 @@ function ClubEditPage() {
 
   const isOwner = clubUserId != null && user != null && clubUserId === user.id;
 
-  const fetchClub = React.useCallback(async () => {
+  const loadClub = React.useCallback(async () => {
     if (!clubId) return;
-    setIsLoading(true);
     try {
       const response = await fetch(`/api/clubs/${clubId}`, {
         credentials: "include",
@@ -76,9 +77,16 @@ function ClubEditPage() {
     }
   }, [clubId, navigate]);
 
-  React.useEffect(() => {
-    fetchClub();
-  }, [fetchClub]);
+  useOnChange([clubId], () => {
+    setIsLoading(true);
+  });
+
+  useLoad(loadClub);
+
+  const fetchClub = () => {
+    setIsLoading(true);
+    return loadClub();
+  };
 
   // Redirect non-owners: they must not access club edit
   React.useEffect(() => {

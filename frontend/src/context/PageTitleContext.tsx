@@ -2,11 +2,11 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useState,
   type ReactNode,
 } from "react";
 import { useLocation } from "react-router-dom";
+import { useOnChange } from "@/hooks/use-on-change";
 
 type PageTitleContextValue = {
   title: string | null;
@@ -28,9 +28,9 @@ export function PageTitleProvider({
   const location = useLocation();
 
   // Beim Routenwechsel Override zurücksetzen, damit die neue Seite ihren Titel setzen kann
-  useEffect(() => {
+  useOnChange([location.pathname], () => {
     setOverrideTitle(null);
-  }, [location.pathname]);
+  });
 
   const setTitle = useCallback((title: string | null) => {
     setOverrideTitle(title);

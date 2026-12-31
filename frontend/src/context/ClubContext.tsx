@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 import { useAuth } from "./AuthContext.tsx";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 type Club = {
   id: string;
@@ -43,7 +45,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   // Lade aktiven Club aus localStorage beim Start
-  useEffect(() => {
+  useOnChange([clubs], () => {
     const savedClubId = localStorage.getItem(ACTIVE_CLUB_STORAGE_KEY);
     if (savedClubId && clubs.length > 0) {
       const club = clubs.find((c) => c.id === savedClubId);
@@ -51,7 +53,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
         setActiveClubState(club);
       }
     }
-  }, [clubs]);
+  });
 
   // Speichere aktiven Club in localStorage
   const setActiveClub = useCallback((club: Club | null) => {
@@ -63,9 +65,8 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshClubs = useCallback(async (preferredClubId?: string) => {
+  const loadClubs = useCallback(async (preferredClubId?: string) => {
     try {
-      setIsLoading(true);
       const resp = await fetch("/api/clubs", {
         credentials: "include",
       });
@@ -97,17 +98,32 @@ export function ClubProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const refreshClubs = useCallback(
+    (preferredClubId?: string) => {
+      setIsLoading(true);
+      return loadClubs(preferredClubId);
+    },
+    [loadClubs]
+  );
+
   // Clubs laden nur wenn User authentifiziert; bei Logout Clubs leeren
-  useEffect(() => {
+  useOnChange([authStatus], () => {
     if (authStatus === "authenticated") {
-      refreshClubs();
+      setIsLoading(true);
     } else if (authStatus === "unauthenticated") {
       setClubs([]);
       setActiveClubState(null);
       setIsLoading(false);
+    }
+  });
+
+  useLoad(authStatus === "authenticated" ? loadClubs : null);
+
+  useEffect(() => {
+    if (authStatus === "unauthenticated") {
       localStorage.removeItem(ACTIVE_CLUB_STORAGE_KEY);
     }
-  }, [authStatus, refreshClubs]);
+  }, [authStatus]);
 
   const value = useMemo(
     () => ({

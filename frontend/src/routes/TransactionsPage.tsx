@@ -113,6 +113,7 @@ function isEditableTransaction(transaction: Transaction): boolean {
 function TransactionsPage() {
   const navigate = useNavigate();
   const { activeClub } = useClub();
+  const activeClubId = activeClub?.id;
   const { canCreate, canUpdate, canDelete } = usePermissions(activeClub?.id ?? null);
   const [transactions, setTransactions] = React.useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
@@ -136,8 +137,8 @@ function TransactionsPage() {
 
   // Load persisted state when club is set
   React.useEffect(() => {
-    if (!activeClub) return;
-    const stored = loadTransactionsStorage(activeClub.id);
+    if (!activeClubId) return;
+    const stored = loadTransactionsStorage(activeClubId);
     if (stored.typeFilter !== undefined) setTypeFilter(stored.typeFilter);
     if (stored.playerFilter !== undefined) setPlayerFilter(stored.playerFilter);
     if (stored.pageSize !== undefined) setPageSize(stored.pageSize);
@@ -149,23 +150,23 @@ function TransactionsPage() {
       });
     }
     skipNextPersist.current = true;
-  }, [activeClub?.id]);
+  }, [activeClubId]);
 
   // Persist when filters or pageSize change (skip once after load from storage)
   React.useEffect(() => {
-    if (!activeClub) return;
+    if (!activeClubId) return;
     if (skipNextPersist.current) {
       skipNextPersist.current = false;
       return;
     }
     const descriptionValue = columnFilters.find((f) => f.id === "description")?.value as string | undefined;
-    saveTransactionsStorage(activeClub.id, {
+    saveTransactionsStorage(activeClubId, {
       typeFilter,
       playerFilter,
       pageSize,
       descriptionFilter: descriptionValue ?? undefined,
     });
-  }, [activeClub?.id, typeFilter, playerFilter, pageSize, columnFilters]);
+  }, [activeClubId, typeFilter, playerFilter, pageSize, columnFilters]);
 
   const fetchPlayers = React.useCallback(async () => {
     if (!activeClub) return;
@@ -316,7 +317,7 @@ function TransactionsPage() {
 
         return (
           <div className="flex items-center gap-2">
-            <Badge variant={color as any}>{label}</Badge>
+            <Badge variant={color as React.ComponentProps<typeof Badge>["variant"]}>{label}</Badge>
             {isAutoTip && (
               <span title="Auto-Tip">
                 <GiftIcon className="size-4 text-blue-500" />

@@ -74,7 +74,7 @@ function HelpPage() {
           <CardContent className="space-y-2 text-sm">
             <p>
               Das Dashboard ist Ihre Übersicht: Es zeigt Karten mit wichtigen
-              Kennzahlen (z. B. Klub-Saldo, Anzahl Spieler), die letzten
+              Kennzahlen (z.&#8239;B. Klub-Saldo, Anzahl Spieler), die letzten
               Transaktionen und Diagramme zu Strafen und Wettbewerben. So
               behalten Sie den Überblick, ohne in die einzelnen Bereiche
               wechseln zu müssen.
@@ -90,7 +90,7 @@ function HelpPage() {
             <p>
               <strong>Spieler anlegen:</strong> Über „Spieler hinzufügen“ legen
               Sie einen neuen Spieler an. Dabei müssen Sie einen Namen und
-              eine Rolle (z. B. Mitglied, Gast) vergeben. Jeder Spieler hat
+              eine Rolle (z.&#8239;B. Mitglied, Gast) vergeben. Jeder Spieler hat
               genau eine Rolle.
             </p>
             <p>
@@ -131,7 +131,7 @@ function HelpPage() {
             <p>
               <strong>Auswirkung:</strong> Die erfassten Gebühren und Strafen
               fließen in die Spieler- und Klub-Salden ein. Über Transaktionen
-              (z. B. Einzahlungen) werden die Salden wieder ausgeglichen.
+              (z.&#8239;B. Einzahlungen) werden die Salden wieder ausgeglichen.
             </p>
           </CardContent>
         </Card>
@@ -143,18 +143,18 @@ function HelpPage() {
           <CardContent className="space-y-2 text-sm">
             <p>
               <strong>Was sind Transaktionen?</strong> Transaktionen sind
-              Geldbewegungen: z. B. Einzahlungen von Spielern (Saldo-Ausgleich),
+              Geldbewegungen: z.&#8239;B. Einzahlungen von Spielern (Saldo-Ausgleich),
               Trinkgeld, sonstige Einnahmen oder Ausgaben des Clubs.
             </p>
             <p>
-              <strong>Transaktion anlegen:</strong> Sie wählen den Typ (z. B.
+              <strong>Transaktion anlegen:</strong> Sie wählen den Typ (z.&#8239;B.
               Einzahlung, Trinkgeld), den Betrag und optional den Spieler und
               den Spielabend. Die App aktualisiert automatisch die Salden von
               Spieler und Club.
             </p>
             <p>
               In der Transaktionsliste können Sie alle Vorgänge einsehen und
-              bei Bedarf filtern (z. B. nach Spieler oder Spieltag).
+              bei Bedarf filtern (z.&#8239;B. nach Spieler oder Spieltag).
             </p>
           </CardContent>
         </Card>
@@ -166,12 +166,12 @@ function HelpPage() {
           <CardContent className="space-y-2 text-sm">
             <p>
               Rollen erscheinen nur, wenn Sie die nötige Berechtigung haben
-              (z. B. als Club-Besitzer oder mit entsprechender Rolle).
+              (z.&#8239;B. als Club-Besitzer oder mit entsprechender Rolle).
             </p>
             <p>
-              <strong>Was sind Rollen?</strong> Rollen gruppieren Spieler (z. B.
+              <strong>Was sind Rollen?</strong> Rollen gruppieren Spieler (z.&#8239;B.
               Kassenwart, Mitglied, Gast) und legen fest, wer in der App was
-              darf: z. B. Spieler anlegen, Spielabende verwalten, Strafentypen
+              darf: z.&#8239;B. Spieler anlegen, Spielabende verwalten, Strafentypen
               bearbeiten.
             </p>
             <p>
@@ -188,7 +188,7 @@ function HelpPage() {
           <CardContent className="space-y-2 text-sm">
             <p>
               Strafentypen legen fest, welche „Strafen“ es in Ihrem Club gibt
-              (z. B. „Kegel umgeworfen“) und welche Gebühr pro Stück fällig
+              (z.&#8239;B. „Kegel umgeworfen“) und welche Gebühr pro Stück fällig
               wird. Sie können Strafentypen anlegen, bearbeiten (Name, Gebühr)
               und die Reihenfolge der Anzeige ändern. Diese Typen werden dann
               bei den Spielabenden pro Spieler ausgewählt und die Anzahl
@@ -203,10 +203,10 @@ function HelpPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
             <p>
-              Wettbewerbe sind z. B. „Höchste Serie“, „Bester Wurf“. Sie legen
+              Wettbewerbe sind z.&#8239;B. „Höchste Serie“, „Bester Wurf“. Sie legen
               sie pro Club an und können sie bearbeiten. Bei jedem Spielabend
               können Sie pro Teilnehmer die zugehörigen Wettbewerbs-Werte
-              eintragen (z. B. Punkte oder Rang).
+              eintragen (z.&#8239;B. Punkte oder Rang).
             </p>
           </CardContent>
         </Card>

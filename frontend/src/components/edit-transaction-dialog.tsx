@@ -26,6 +26,7 @@ import type { Transaction } from "@/types/transaction";
 import type { Player } from "@/types/player";
 import { euroToCents, formatCentsToEuro, formatMoneyInput } from "@/types/player";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useOnChange } from "@/hooks/use-on-change";
 
 type ManualType = "deposit" | "tip" | "expense";
 
@@ -79,19 +80,22 @@ export function EditTransactionDialog({
   const [transactionDate, setTransactionDate] = React.useState(toDateInput(undefined));
 
   // Prefill the form from the transaction whenever the dialog opens.
-  React.useEffect(() => {
+  useOnChange([open, transaction], () => {
     if (!open || !transaction) return;
     setTransactionType(transaction.transaction_type as ManualType);
     setPlayerId(transaction.player_id ?? "");
     setAmount((Math.abs(transaction.amount) / 100).toFixed(2));
     setDescription(transaction.description ?? "");
     setTransactionDate(toDateInput(transaction.transaction_date ?? transaction.created_at));
-  }, [open, transaction]);
+  });
+
+  useOnChange([open, clubId], () => {
+    if (open) setIsLoadingPlayers(true);
+  });
 
   React.useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setIsLoadingPlayers(true);
     fetch(`/api/clubs/${clubId}/players`, { credentials: "include" })
       .then((res) => {
         if (!res.ok) throw new Error("Fehler beim Laden der Spieler");

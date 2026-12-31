@@ -46,7 +46,9 @@ export function TourAutoStart({ setupReady, showSetupCard }: TourAutoStartProps)
     showSetupCard,
   };
   const ctxRef = useRef(ctx);
-  ctxRef.current = ctx;
+  useEffect(() => {
+    ctxRef.current = ctx;
+  });
 
   const ready = !!user && !!activeClub && !permsLoading && setupReady;
   const planRef = useRef<Plan | null | undefined>(undefined);

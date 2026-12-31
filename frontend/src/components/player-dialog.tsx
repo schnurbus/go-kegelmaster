@@ -30,6 +30,7 @@ import type {
 } from "@/types/player";
 import { euroToCents, formatMoneyInput } from "@/types/player";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useOnChange } from "@/hooks/use-on-change";
 
 type PlayerDialogProps = {
   open: boolean;
@@ -77,7 +78,7 @@ export function PlayerDialog({
   const canInvite = isEdit && player && !player.user_id;
   const showPartner = isEdit && couplesModeEnabled;
 
-  React.useEffect(() => {
+  useOnChange([open, player, roles, offerLinkMe, initialLinkMe], () => {
     if (open && player) {
       setName(player.name);
       setBalance((player.balance / 100).toFixed(2));
@@ -99,14 +100,16 @@ export function PlayerDialog({
       // Pre-select first role when creating new player
       setRoleId(roles.length > 0 ? roles[0].id : null);
     }
-  }, [open, player, roles, offerLinkMe, initialLinkMe]);
+  });
 
   // Load club players for partner dropdown when Paar-Modus and editing
+  const loadClubPlayers = open && couplesModeEnabled && !!clubId;
+  useOnChange([loadClubPlayers], () => {
+    if (!loadClubPlayers) setClubPlayers([]);
+  });
+
   React.useEffect(() => {
-    if (!open || !couplesModeEnabled || !clubId) {
-      setClubPlayers([]);
-      return;
-    }
+    if (!loadClubPlayers) return;
     let cancelled = false;
     fetch(`/api/clubs/${clubId}/players`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : []))
@@ -119,7 +122,7 @@ export function PlayerDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, couplesModeEnabled, clubId]);
+  }, [loadClubPlayers, clubId]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -100,7 +100,7 @@ export function DashboardTransactionTable() {
       setCurrentPage(1);
       fetchTransactions(1);
     }
-  }, [activeClub, myPlayer?.id, pageSize, fetchTransactions]);
+  }, [activeClub, myPlayer, pageSize, fetchTransactions]);
 
   const columns: ColumnDef<Transaction>[] = [
     {

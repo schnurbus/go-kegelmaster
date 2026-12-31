@@ -27,6 +27,8 @@ import type { CreateTransactionRequest } from "@/types/transaction";
 import type { Player } from "@/types/player";
 import { euroToCents, formatCentsToEuro, formatMoneyInput } from "@/types/player";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useOnChange } from "@/hooks/use-on-change";
+import { useLoad } from "@/hooks/use-load";
 
 type TransactionDialogProps = {
   open: boolean;
@@ -62,16 +64,7 @@ export function TransactionDialog({
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   });
 
-  // Fetch players and club info when dialog opens
-  React.useEffect(() => {
-    if (open) {
-      fetchPlayers();
-      fetchClubInfo();
-    }
-  }, [open, clubId]);
-
-  const fetchPlayers = async () => {
-    setIsLoadingPlayers(true);
+  const fetchPlayers = React.useCallback(async () => {
     try {
       const response = await fetch(`/api/clubs/${clubId}/players`, {
         credentials: "include",
@@ -90,9 +83,9 @@ export function TransactionDialog({
     } finally {
       setIsLoadingPlayers(false);
     }
-  };
+  }, [clubId]);
 
-  const fetchClubInfo = async () => {
+  const fetchClubInfo = React.useCallback(async () => {
     try {
       const response = await fetch(`/api/clubs/${clubId}`, {
         credentials: "include",
@@ -112,10 +105,18 @@ export function TransactionDialog({
       setAutoTipEnabled(true);
       setClubBalance(0);
     }
-  };
+  }, [clubId]);
+
+  // Fetch players and club info when dialog opens
+  useOnChange([open, clubId], () => {
+    if (open) setIsLoadingPlayers(true);
+  });
+
+  useLoad(open ? fetchPlayers : null);
+  useLoad(open ? fetchClubInfo : null);
 
   // Reset form when dialog opens/closes
-  React.useEffect(() => {
+  useOnChange([open], () => {
     if (open) {
       const d = new Date();
       const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -127,7 +128,7 @@ export function TransactionDialog({
       setTransactionDate(today);
       setApplyAutoTip(true);
     }
-  }, [open]);
+  });
 
   // Calculate auto-tip preview
   const getAutoTipPreview = () => {

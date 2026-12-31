@@ -13,6 +13,7 @@ import {
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { useOnChange } from "@/hooks/use-on-change";
 
 type DeleteClubDialogProps = {
   open: boolean;
@@ -33,11 +34,11 @@ export function DeleteClubDialog({
   const [password, setPassword] = React.useState("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-  React.useEffect(() => {
+  useOnChange([open], () => {
     if (!open) {
       setPassword("");
     }
-  }, [open]);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

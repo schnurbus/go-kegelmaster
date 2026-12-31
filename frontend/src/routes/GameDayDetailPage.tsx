@@ -32,6 +32,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { useOnChange } from "@/hooks/use-on-change";
+import { errorMessage } from "@/lib/error-message";
+import { useLoad } from "@/hooks/use-load";
 
 const GAMEDAY_HIDE_INACTIVE_KEY_PREFIX = "kegelmaster_gameday_hide_inactive_";
 const FEE_SAVE_CONCURRENCY = 3;
@@ -210,11 +213,11 @@ function GameDayDetailPage() {
   // Hide inactive players in selection (per-club, persisted)
   const [hideInactive, setHideInactive] = React.useState<boolean>(false);
 
-  React.useEffect(() => {
+  useOnChange([activeClub?.id], () => {
     if (activeClub) {
       setHideInactive(loadGamedayHideInactive(activeClub.id));
     }
-  }, [activeClub?.id]);
+  });
 
   // Transaction summary state
   const [transactionSummary, setTransactionSummary] = React.useState<{
@@ -237,13 +240,9 @@ function GameDayDetailPage() {
     return data.csrf_token;
   }, []);
 
-  const fetchGameDay = React.useCallback(async () => {
-    if (!activeClub || isNew) {
-      setIsLoading(false);
-      return;
-    }
+  const loadGameDay = React.useCallback(async () => {
+    if (!activeClub || isNew) return;
 
-    setIsLoading(true);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/gamedays/${id}`, {
         credentials: "include",
@@ -269,7 +268,6 @@ function GameDayDetailPage() {
   const fetchPlayers = React.useCallback(async () => {
     if (!activeClub) return;
 
-    setIsLoadingPlayers(true);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/players`, {
         credentials: "include",
@@ -290,7 +288,6 @@ function GameDayDetailPage() {
   const fetchPenaltyTypes = React.useCallback(async () => {
     if (!activeClub) return;
 
-    setIsLoadingPenaltyTypes(true);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/penalty-types`, {
         credentials: "include",
@@ -308,10 +305,9 @@ function GameDayDetailPage() {
     }
   }, [activeClub]);
 
-  const fetchTransactionSummary = React.useCallback(async () => {
+  const loadTransactionSummary = React.useCallback(async () => {
     if (!activeClub || isNew || !id) return;
 
-    setIsLoadingTransactions(true);
     try {
       const response = await fetch(
         `/api/clubs/${activeClub.id}/gamedays/${id}/transaction-summary`,
@@ -333,13 +329,30 @@ function GameDayDetailPage() {
     }
   }, [activeClub, id, isNew]);
 
-  React.useEffect(() => {
-    fetchGameDay();
-  }, [fetchGameDay]);
+  useOnChange([activeClub, id, isNew], () => {
+    const loadsGameDay = !!activeClub && !isNew;
+    setIsLoading(loadsGameDay);
+    if (!loadsGameDay) return;
+    setIsLoadingPlayers(true);
+    setIsLoadingPenaltyTypes(true);
+    setIsLoadingCompetitions(true);
+    if (id) setIsLoadingTransactions(true);
+  });
+
+  useLoad(loadGameDay);
+
+  const fetchGameDay = () => {
+    setIsLoading(true);
+    return loadGameDay();
+  };
+
+  const fetchTransactionSummary = () => {
+    setIsLoadingTransactions(true);
+    return loadTransactionSummary();
+  };
 
   const fetchCompetitions = React.useCallback(async () => {
     if (!activeClub) return;
-    setIsLoadingCompetitions(true);
     try {
       const response = await fetch(`/api/clubs/${activeClub.id}/competitions`, {
         credentials: "include",
@@ -356,17 +369,13 @@ function GameDayDetailPage() {
   }, [activeClub]);
 
   // Fetch players, penalty types and competitions when not creating new
-  React.useEffect(() => {
-    if (!isNew && activeClub) {
-      fetchPlayers();
-      fetchPenaltyTypes();
-      fetchCompetitions();
-      fetchTransactionSummary();
-    }
-  }, [isNew, activeClub, fetchPlayers, fetchPenaltyTypes, fetchCompetitions]);
+  useLoad(isNew ? null : fetchPlayers);
+  useLoad(isNew ? null : fetchPenaltyTypes);
+  useLoad(isNew ? null : fetchCompetitions);
+  useLoad(loadTransactionSummary);
 
   // Initialize state from backend detail (maintains insertion order)
-  React.useEffect(() => {
+  useOnChange([detail], () => {
     if (!detail) return;
 
     // Build ordered participants array from backend response (already ordered by created_at)
@@ -400,7 +409,7 @@ function GameDayDetailPage() {
     });
     setFeeInputs(fees);
     setCompetitionValueInputs(compValues);
-  }, [detail]);
+  });
 
   const handleSave = async () => {
     if (!activeClub) return;
@@ -449,9 +458,9 @@ function GameDayDetailPage() {
       } else {
         fetchGameDay();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error saving game day:", error);
-      toast.error(error.message || "Fehler beim Speichern");
+      toast.error(errorMessage(error, "Fehler beim Speichern"));
       if (!isNew) {
         await fetchGameDay();
       }
@@ -484,9 +493,9 @@ function GameDayDetailPage() {
 
       navigate("/app/gamedays", { replace: true });
       toast.success("Spieltag gelöscht");
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error deleting game day:", error);
-      toast.error(error.message || "Fehler beim Löschen");
+      toast.error(errorMessage(error, "Fehler beim Löschen"));
     }
   };
 
@@ -518,9 +527,9 @@ function GameDayDetailPage() {
       
       // Refresh to get updated order from backend
       await fetchGameDay();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error adding participant:", error);
-      toast.error(error.message || "Fehler beim Hinzufügen");
+      toast.error(errorMessage(error, "Fehler beim Hinzufügen"));
     }
   };
 
@@ -555,9 +564,9 @@ function GameDayDetailPage() {
       
       // Refresh to get updated state from backend
       await fetchGameDay();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error removing participant:", error);
-      toast.error(error.message || "Fehler beim Entfernen");
+      toast.error(errorMessage(error, "Fehler beim Entfernen"));
     }
   };
 
@@ -677,9 +686,9 @@ function GameDayDetailPage() {
       // Refresh detail and transaction summary to get updated data
       await fetchGameDay();
       await fetchTransactionSummary();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Error saving fees:", error);
-      toast.error(error.message || "Fehler beim Speichern der Strafen");
+      toast.error(errorMessage(error, "Fehler beim Speichern der Strafen"));
     } finally {
       setIsSavingFees(false);
     }

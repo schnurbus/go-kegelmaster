@@ -340,7 +340,7 @@ Weitere Entitäten kommen mit der Zeit dazu
 - Hosting: kokal
 
 ### CI/CD
-- GitHub Actions bei jedem Pull Request und Push auf `main`: Go-Tests (`go vet`, `go test -race`, `go-tests.yaml`) und Playwright (`e2e-tests.yaml`). Der Image-Build läuft unabhängig davon.
+- GitHub Actions bei jedem Pull Request und Push auf `main`: Go-Tests (`go vet`, `go test -race`, `go-tests.yaml`), Frontend-Prüfung (ESLint ohne Fehler und Warnungen, Typprüfung und Build, `frontend-checks.yaml`) und Playwright (`e2e-tests.yaml`). Der Image-Build läuft unabhängig davon.
 - Jeder Push auf `main` baut `ghcr.io/schnurbus/go-kegelmaster` mit den Tags `<sha>` und `main-<YYYYMMDDHHmmss>-<sha>` (UTC, sortierbar); Releases (Release Please) zusätzlich mit SemVer-Tags.
 
 ### Umgebungen

@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 import type { Role, CreateRoleRequest, UpdateRoleRequest } from "@/types/role";
 import { csrfTokenFromCookie } from "@/lib/csrf";
+import { useOnChange } from "@/hooks/use-on-change";
 
 type RoleDialogProps = {
   open: boolean;
@@ -37,7 +38,7 @@ export function RoleDialog({
   const [paysBaseFee, setPaysBaseFee] = React.useState(false);
   const isEdit = !!role;
 
-  React.useEffect(() => {
+  useOnChange([open, role], () => {
     if (open && role) {
       setName(role.name);
       setPaysBaseFee(role.pays_base_fee);
@@ -45,7 +46,7 @@ export function RoleDialog({
       setName("");
       setPaysBaseFee(false);
     }
-  }, [open, role]);
+  });
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
